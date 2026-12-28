@@ -76,10 +76,11 @@ export default function App() {
       if (soundEnabled) void unlockAudio();
       setGesture(true);
     };
-    window.addEventListener('pointerdown', enable);
+    // Keep the sound notice in place until the tap reaches its target.
+    window.addEventListener('click', enable, true);
     window.addEventListener('keydown', enable);
     return () => {
-      window.removeEventListener('pointerdown', enable);
+      window.removeEventListener('click', enable, true);
       window.removeEventListener('keydown', enable);
     };
   }, [active, gesture, soundEnabled]);
