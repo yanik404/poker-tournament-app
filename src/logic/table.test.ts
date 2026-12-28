@@ -55,8 +55,8 @@ it('suggests winners in reverse elimination order and protects the last player',
 it('retains the 25 chip through 50/100 when 75/150 is still coming', () => {
   const levels = buildBlindStructure(180, 5000, 7, 15, 5);
   const hints = chipChanges({ levels, stack });
-  expect(hints.find((x) => x.chips.includes(5))?.level).toBe(5);
-  expect(hints.find((x) => x.chips.includes(25))?.level).toBe(7);
+  expect(hints.find((x) => x.chips.includes(5))?.level).toBeUndefined();
+  expect(hints.find((x) => x.chips.includes(25))?.level).toBe(6);
 });
 it('recalculates the leaderboard once per round across restores and corrections', () => {
   const old = recordRound(t, ada);

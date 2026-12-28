@@ -1,5 +1,7 @@
 import { LiveTable } from './Table';
-import { levelNumber } from '../logic/blinds';
+import { DENOMINATIONS, totalUsage } from '../logic/chips';
+import { exchangePlan } from '../logic/exchange';
+import { levelNumber, needsSwitch } from '../logic/blinds';
 import type { Tournament, ExchangeRow } from '../types/tournament';
 
 const time = (seconds: number) =>
@@ -29,6 +31,7 @@ const SpeakerIcon = ({ muted }: { muted: boolean }) => (
 export function TournamentClock({
   tournament,
   active,
+  onSwitch,
   onOut,
   onSkip,
   onExchange,
@@ -47,6 +50,7 @@ export function TournamentClock({
   active: boolean;
   onExchange: (index: number, rows: ExchangeRow[] | null) => void;
   onSkip: (index: number) => void;
+  onSwitch: () => void;
   onOut: (id: string) => void;
   onToggle: () => void;
   onNext: () => void;
@@ -60,6 +64,20 @@ export function TournamentClock({
   const level = tournament.levels[tournament.currentLevel];
   const next = tournament.levels[tournament.currentLevel + 1];
   const isBreak = level.isBreak;
+  const changes = exchangePlan(tournament);
+  const inPlay =
+    changes[changes.length - 1]?.after ?? totalUsage(tournament.stack, tournament.players.length);
+  function pieces(amount: number) {
+    const parts: string[] = [];
+    for (const d of [...DENOMINATIONS].reverse()) {
+      const count = Math.min(inPlay[d], Math.floor(amount / d));
+      if (count) parts.push(count + ' × ' + d);
+      amount -= count * d;
+    }
+    return amount ? '' : parts.join(' + ');
+  }
+  const small = pieces(level.smallBlind),
+    big = pieces(level.bigBlind);
 
   return (
     <main className="clock">
@@ -78,6 +96,11 @@ export function TournamentClock({
         <button onClick={onReset}>Zurücksetzen</button>
       </header>
 
+      {needsSwitch(tournament) && (
+        <button className="primary" onClick={onSwitch}>
+          Auf 25er-Blinds umstellen
+        </button>
+      )}
       <section className="clock-main">
         <p className="eyebrow" aria-live="polite">
           {!tournament.remainingSeconds
@@ -95,6 +118,11 @@ export function TournamentClock({
             </>
           )}
         </div>
+        {!isBreak && small && big && (
+          <p className="blind-chips">
+            SB {small} · BB {big}
+          </p>
+        )}
         <div className="countdown">{time(tournament.remainingSeconds)}</div>
         <p className="elapsed">Vergangen · {time(tournament.elapsedSeconds)}</p>
         <LiveTable onExchange={onExchange} onSkip={onSkip} t={tournament} onOut={onOut} active={active} />

@@ -9,8 +9,7 @@ import { TournamentPlan } from './components/TournamentPlan';
 import { TournamentClock } from './components/TournamentClock';
 import { Results } from './components/Results';
 import { FinalSettlement } from './components/FinalSettlement';
-import { buildBlindStructure } from './logic/blinds';
-import { calculateStartingStack, stackValue } from './logic/chips';
+import { schedule, switchBlinds } from './logic/blinds';
 import { initialFinance } from './logic/finances';
 import { useSession } from './hooks/useSession';
 import { LegacyBalances } from './components/LegacyBalances';
@@ -105,28 +104,6 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tournament?.page, tournament?.editing, !!tournament?.pendingBalances]);
-  function schedule(settings: Settings) {
-    const stack = calculateStartingStack(settings.players, settings.totalMinutes);
-    const levels = buildBlindStructure(
-      settings.totalMinutes,
-      stackValue(stack),
-      settings.players,
-      settings.levelMinutes,
-      settings.breakMinutes,
-    );
-    return {
-      settings,
-      stack,
-      levels,
-      currentLevel: 0,
-      remainingSeconds: levels[0].durationSeconds,
-      remainingMs: undefined,
-      elapsedMs: undefined,
-      elapsedSeconds: 0,
-      running: false,
-      endsAt: undefined,
-    };
-  }
   function create(settings: Settings, players: Player[]) {
     const plan = schedule(settings);
     commit((s) => {
@@ -265,6 +242,14 @@ export default function App() {
       );
     return (
       <TournamentClock
+        onSwitch={() => {
+          if (
+            window.confirm(
+              'Aktuelle Hand beendet? Die Blinds werden ab jetzt auf 25er-Schritte umgestellt. Uhr, verteilte Chips und Ergebnisse bleiben erhalten.',
+            )
+          )
+            update(switchBlinds);
+        }}
         active={active}
         onExchange={(index, rows) => update((t) => bookExchange(t, index, rows))}
         onSkip={(index) =>

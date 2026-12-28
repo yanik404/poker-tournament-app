@@ -283,3 +283,10 @@
 .chip-log {
   overflow-wrap: anywhere;
 }
+
+.blind-chips {
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+  font-weight: 600;
+  text-align: center;
+}

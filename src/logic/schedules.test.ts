@@ -11,13 +11,14 @@ for (let players = 2; players <= 25; players++) {
       for (let total = 60; total <= 480; total += 60) {
         const stack = calculateStartingStack(players, total);
         const value = stackValue(stack);
+        expect(stack[5]).toBe(0);
         expect(isWithinStock(stack, players)).toBe(true);
         const amounts = new Set([0]);
         let tableCoverage = 0;
         for (const chip of DENOMINATIONS) {
           // With change at the table, there must be no gap in the reachable
-          // multiples of five between zero and the full value in play.
-          if (stack[chip]) expect(chip).toBeLessThanOrEqual(tableCoverage + 5);
+          // multiples of 25 between zero and the full value in play.
+          if (stack[chip]) expect(chip).toBeLessThanOrEqual(tableCoverage + 25);
           tableCoverage += chip * stack[chip] * players;
           for (let i = 0; i < stack[chip]; i++)
             for (const sum of Array.from(amounts)) amounts.add(sum + chip);
@@ -58,7 +59,10 @@ for (let players = 2; players <= 25; players++) {
             }
             const play = levels.filter((l) => !l.isBreak);
             const actualMinutes = play[0].durationSeconds / 60;
-            expect(actualMinutes).toBeLessThanOrEqual(minutes);
+            if (actualMinutes > minutes)
+              expect(Math.ceil((total - (total > 60 ? pause : 0)) / minutes) * 50).toBeGreaterThan(
+                (value * players) / 16,
+              );
             expect(value / play[0].bigBlind, label).toBeGreaterThanOrEqual(20);
             const remaining = { ...stack };
             for (let due of [play[0].bigBlind, play[0].smallBlind]) {
@@ -90,11 +94,12 @@ for (let players = 2; players <= 25; players++) {
               const prev = play[i - 1]?.bigBlind;
               if (
                 l.smallBlind * 2 !== l.bigBlind ||
-                l.smallBlind % 5 ||
+                l.smallBlind < 25 ||
+                l.smallBlind % 25 ||
                 l.smallBlind + l.bigBlind > tableCoverage ||
                 (prev && (l.bigBlind <= prev || l.bigBlind > prev * 2)) ||
                 l.durationSeconds < 180 ||
-                l.durationSeconds > minutes * 60 ||
+                l.durationSeconds > actualMinutes * 60 ||
                 (i < play.length - 1 && l.durationSeconds !== actualMinutes * 60)
               )
                 throw Error(label + ' ' + play.map((l) => l.bigBlind).join(','));

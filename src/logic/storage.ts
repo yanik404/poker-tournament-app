@@ -1,6 +1,6 @@
 import { restoreTotals } from './restoreTotals';
 import { validateTournament, validSettings } from './validateSave';
-import { buildBlindStructure } from './blinds';
+import { buildBlindStructure, needsSwitch, schedule } from './blinds';
 import { stackValue } from './chips';
 import type { Session, Tournament } from '../types/tournament';
 import { cents, createBalancedTeams, initialFinance } from './finances';
@@ -76,6 +76,9 @@ export function migrate(saved: Tournament): Tournament {
 function upgrade(t: Tournament, report: (s: string) => void) {
   validateTournament(t, report);
   restoreTotals(t, report);
+  if (t.page === 'plan' && (t.stack[5] || needsSwitch(t))) {
+    Object.assign(t, schedule(t.settings), { exchanges: undefined, skippedExchanges: undefined });
+  }
   for (const round of t.rounds ?? []) round.cash ??= !!t.cash;
 }
 

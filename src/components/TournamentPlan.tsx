@@ -34,6 +34,7 @@ export function TournamentPlan({
 }) {
   const { players, settings, finance, teams, stack, levels } = tournament;
   const use = totalUsage(stack, settings.players);
+  const chips = DENOMINATIONS.filter((d) => stack[d] > 0);
   const headsUp = players.length === 2;
   const places = headsUp ? ([0, 1] as const) : ([0, 1, 2] as const);
   const prizes =
@@ -84,8 +85,15 @@ export function TournamentPlan({
           Optimiert für {settings.players} Spieler · {Math.round((settings.totalMinutes / 60) * 10) / 10}{' '}
           Std. · {Object.values(stack).reduce((n, c) => n + c, 0)} Chips pro Person.
         </p>
+        <p>
+          Startblinds ·{' '}
+          <b>
+            {levels[0].smallBlind} / {levels[0].bigBlind}
+          </b>{' '}
+          · 5er bleiben im Koffer.
+        </p>
         <div className="chip-grid">
-          {DENOMINATIONS.map((chip) => (
+          {chips.map((chip) => (
             <div key={chip}>
               <b
                 className={`chip chip-${chip}`}
@@ -102,7 +110,7 @@ export function TournamentPlan({
         </div>
         <h3>Gesamtverbrauch · {settings.players} Spieler</h3>
         <div className="usage">
-          {DENOMINATIONS.map((chip) => (
+          {chips.map((chip) => (
             <span key={chip}>
               <i className={`usage-dot chip-${chip}`} style={{ background: CHIP_COLOURS[chip].hex }} />
               {chip}: <b>{use[chip]}</b>/ {CHIP_STOCK[chip]}
@@ -260,8 +268,11 @@ export function TournamentPlan({
         <h2>Blind-Plan</h2>
         {minutes !== (settings.levelMinutes ?? 15) && (
           <p className="notice">
-            Für mindestens 20 Big Blinds zum Start dauern die Levels {minutes} statt {settings.levelMinutes}{' '}
-            Minuten. Die Gesamtdauer bleibt gleich.
+            {minutes > (settings.levelMinutes ?? 15)
+              ? 'Für passende 25er-Schritte'
+              : 'Für mindestens 20 Big Blinds zum Start'}{' '}
+            dauern die Levels {minutes} statt {settings.levelMinutes ?? 15} Minuten. Die Gesamtdauer bleibt
+            gleich.
           </p>
         )}
         <p className="hint">

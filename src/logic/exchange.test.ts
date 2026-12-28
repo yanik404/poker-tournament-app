@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buildBlindStructure } from './blinds';
+import { buildBlindStructure, needsSwitch, switchBlinds } from './blinds';
 import { calculateStartingStack, CHIP_STOCK, DENOMINATIONS, stackValue, totalUsage } from './chips';
 import { blank, bookExchange, distribute, rewind, exchangePlan } from './exchange';
 import { createBalancedTeams, initialFinance } from './finances';
@@ -81,8 +81,43 @@ it('keeps archived results when the abandoned follow-up plan had invalid draft a
   const final = { ...t, result: undefined, page: 'final', finance: { ...t.finance, buyIn: -5 } };
   expect(readSession(JSON.stringify({ tournament: final })).tournament?.rounds).toEqual(t.rounds);
 });
-it('uses higher chips when the next denomination is short', () => {
+function legacyTable(): Tournament {
   const t = table();
+  t.stack = { 5: 10, 25: 12, 50: 9, 100: 12, 500: 6, 1000: 0 };
+  t.levels = [20, 30, 40, 60, 0, 100, 150, 200, 300, 500, 600, 1000, 1500].map((bigBlind, i) => ({
+    ...t.levels[i],
+    bigBlind,
+    smallBlind: bigBlind / 2,
+  }));
+  return t;
+}
+it('refreshes unstarted plans but preserves a live clock until the player switches', () => {
+  const old = legacyTable();
+  const reloaded = (t: Tournament) => readSession(JSON.stringify({ tournament: t })).tournament!;
+  expect(reloaded(old)).toMatchObject(table());
+  const live = reloaded({
+    ...old,
+    page: 'clock',
+    remainingSeconds: 213,
+    elapsedSeconds: 687,
+    cash: true,
+    eliminated: ['3'],
+  });
+  expect(live.levels[0].bigBlind).toBe(20);
+  const changed = switchBlinds(live);
+  expect(needsSwitch(changed)).toBe(false);
+  expect(changed).toMatchObject({ ...live, levels: table().levels });
+  expect(reloaded(changed)).toEqual(changed);
+  expect(switchBlinds(changed)).toBe(changed);
+});
+it('exchanges 25s only when all future blinds can be posted without them', () => {
+  const [change] = exchangePlan(table());
+  expect(change.level).toBe(6);
+  expect(change.take[25]).toBe(84);
+  expect(change.give).toMatchObject({ 50: 30, 100: 6 });
+});
+it('uses higher chips when the next denomination is short', () => {
+  const t = legacyTable();
   const [first, second] = exchangePlan(t);
   expect(first.level).toBe(5);
   expect(first.take[5]).toBe(70);
@@ -120,11 +155,20 @@ it('preserves points and never exceeds stock across exchanges and skipped levels
   }
   expect(remainders).toBeGreaterThan(0);
 });
-it('never pools individual remainders at the start, including all 24 formerly impossible cases', () => {
+it('never pools individual remainders at the start, with legacy stacks from 21 to 25 seats', () => {
   let starts = 0;
   for (let n = 21; n <= 25; n++)
     for (let hours = 1; hours <= 2; hours++) {
       const t = table(n, hours);
+      // The old stacks contained four 5s per player, too few to exchange per seat.
+      t.stack = {
+        5: 4,
+        25: 3,
+        50: n <= 22 ? 4 : hours === 1 ? 2 : 3,
+        100: n <= 22 ? 2 : 3,
+        500: n <= 22 || hours === 1 ? 2 : 1,
+        1000: hours - 1,
+      };
       for (const length of [10, 15, 20])
         for (const pause of hours === 1 ? [0] : [0, 5, 10]) {
           t.levels = buildBlindStructure(hours * 60, stackValue(t.stack), n, length, pause);
@@ -138,11 +182,11 @@ it('never pools individual remainders at the start, including all 24 formerly im
           if (n >= 21 && hours === 1) expect(stackValue(first.take)).toBe(0);
         }
     }
-  expect(starts).toBe(24);
+  expect(starts).toBe(60);
 });
 
 it('books only completed per-seat exchanges and reverses them at the break boundary', () => {
-  const t: Tournament = { ...table(), page: 'clock', currentLevel: 4 };
+  const t: Tournament = { ...legacyTable(), page: 'clock', currentLevel: 4 };
   const [first] = exchangePlan(t);
   const offer = t.players.map(({ id }, i) => ({
     id,
@@ -166,7 +210,7 @@ it('books only completed per-seat exchanges and reverses them at the break bound
 });
 
 it('rejects invented exchanges, excess counts and unconfirmed future stock', () => {
-  const t: Tournament = { ...table(), page: 'clock', currentLevel: 0 };
+  const t: Tournament = { ...legacyTable(), page: 'clock', currentLevel: 0 };
   const [first, next] = exchangePlan(t);
   expect(next.before[25]).toBe(84);
   expect(() =>

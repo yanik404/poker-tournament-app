@@ -75,10 +75,8 @@ export function calculateStartingStack(players: number, totalMinutes = 180): Chi
   for (const chip of DENOMINATIONS) {
     const reserveAware = Math.floor((CHIP_STOCK[chip] * 0.9) / safePlayers);
     const absolute = Math.floor(CHIP_STOCK[chip] / safePlayers);
-    // 20 needs four red chips. Keep five when possible so round stacks
-    // remain reachable even with 19–20 players.
-    let available = reserveAware || absolute;
-    if (chip === 5) available = Math.max(available, Math.min(5, absolute));
+    // New tournaments never depend on 5s. Keep the denomination for old saves.
+    let available = chip === 5 ? 0 : reserveAware || absolute;
     // Two 500s keep a short stack playable without a hard-to-change 1000.
     if (chip === 500 && targetValue === 1500) available = Math.max(available, Math.min(2, absolute));
     maxPerPlayer[chip] = Math.min(PRACTICAL_MAX[chip], available);
@@ -92,7 +90,7 @@ export function calculateStartingStack(players: number, totalMinutes = 180): Chi
   for (const chip of DENOMINATIONS) {
     const next = new Map<number, Choice>();
     // A round nominal value must never take priority over making change.
-    const minimum = chip === 5 ? Math.min(4, maxPerPlayer[5]) : chip === 25 ? 1 : 0;
+    const minimum = chip === 25 || chip === 50 ? 1 : 0;
     for (const [value, current] of states) {
       for (let count = minimum; count <= maxPerPlayer[chip]; count++) {
         const newValue = value + count * chip;

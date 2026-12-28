@@ -4,7 +4,7 @@ Eine schlanke, installierbare PWA für private Texas-Hold’em-Turniere. Sie ber
 
 ## Funktionen
 
-- Chip-Berechnung für den vorhandenen Bestand: 100× 5/25/50/100, 50× 500/1000. Alle Spieler bekommen gleich viele Chips jeder Farbe. Die Startblinds lassen sich mit diesen Chips legen.
+- Chip-Berechnung für den vorhandenen Bestand: 100× 25/50/100, 50× 500/1000. Die 5er bleiben bei neuen Turnieren im Koffer. Alle Spieler bekommen gleich viele Chips jeder Farbe. Die Startblinds lassen sich mit diesen Chips legen.
 - Blind-Struktur passend zu Startstack, Turnierdauer, Leveldauer und optionaler Pause nach 60 Minuten.
 - Grossformatige Uhr mit Start, Pause, Weiter, Level vor/zurück und Reset.
 - Signalton und Vibration beim automatischen Levelwechsel (falls das Gerät dies unterstützt).
@@ -58,7 +58,7 @@ Die Seite einmal im Browser öffnen. In Chrome auf Android erscheint üblicherwe
 
 Die App berechnet die Blinds aus dem tatsächlichen Startstack und der Spielerzahl. Ziel für den letzten Big Blind ist ungefähr ein Zwanzigstel aller Punkte. Damit hätten bei zwei verbleibenden Spielern beide im Durchschnitt etwa zehn Big Blinds. Die Uhr gibt den Zeitplan vor. Wann das Spiel tatsächlich endet, hängt von den Händen ab.
 
-Der übliche Einstieg ist 10/20. Sehr lange Pläne nutzen mehr Zwischenstufen. Bei wenigen Levels steigen die Einstiegsblinds, damit sich die Blinds pro Stufe höchstens verdoppeln. Ab zehn Spielern beginnt der Plan mindestens bei 25/50, damit die ersten beiden Blinds aus demselben Stack bezahlt werden können. Würde ein Spieler mit weniger als 20 Big Blinds starten, verkürzt die App die Levels und zeigt die Anpassung im Plan an. Die Gesamtdauer bleibt gleich.
+Der Plan startet frühestens bei 25/50. Alle Blinds sind Vielfache von 25. Bei wenigen Levels steigen die Einstiegsblinds, damit sich die Blinds pro Stufe höchstens verdoppeln. Die App passt die Leveldauer an, falls weniger als 20 Big Blinds zum Start oder zu viele Stufen für eine kleine Runde geplant wären. Die Gesamtdauer bleibt gleich. Alte Pläne werden neu berechnet. Laufende Runden mit unpassenden Blinds lassen sich nach der aktuellen Hand über „Auf 25er-Blinds umstellen“ anpassen.
 
 Die optionale Pause beginnt nach 60 Spielminuten und zählt zur Gesamtdauer. Sie belegt keine Levelnummer. Bei einer Stunde entfällt die Pause. Angefangene letzte Levels nutzen die Restzeit. Die Uhr berücksichtigt auch mehrere verpasste Levels. Ton und Vibration können im Hintergrund vom Gerät blockiert werden. Nach dem erneuten Öffnen einmal tippen.
 
