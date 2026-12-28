@@ -1,3 +1,4 @@
+import { bookExchange, rewind } from './logic/exchange';
 import { Ranking } from './components/Ranking';
 import { drawTable, toggleOut } from './logic/table';
 import { archiveCurrent, restoreBackup, backups, hasResults, finishWithoutBooking } from './logic/sessions';
@@ -76,11 +77,11 @@ export default function App() {
       if (soundEnabled) void unlockAudio();
       setGesture(true);
     };
-    // Keep the sound notice in place until the tap reaches its target.
-    window.addEventListener('click', enable, true);
+    // Let React process the first control activation before updating the audio notice.
+    window.addEventListener('click', enable);
     window.addEventListener('keydown', enable);
     return () => {
-      window.removeEventListener('click', enable, true);
+      window.removeEventListener('click', enable);
       window.removeEventListener('keydown', enable);
     };
   }, [active, gesture, soundEnabled]);
@@ -180,6 +181,7 @@ export default function App() {
       ...schedule(t.settings),
       eliminated: undefined,
       skippedExchanges: undefined,
+      exchanges: undefined,
       page: 'plan',
       result: undefined,
       draft: undefined,
@@ -264,6 +266,7 @@ export default function App() {
     return (
       <TournamentClock
         active={active}
+        onExchange={(index, rows) => update((t) => bookExchange(t, index, rows))}
         onSkip={(index) =>
           update((t) => {
             const skipped = t.skippedExchanges ?? [];
@@ -279,7 +282,16 @@ export default function App() {
         onCancel={cancel}
         tournament={tournament}
         onToggle={toggle}
-        onPrevious={() => update((t) => changeLevel(t, -1, Date.now()))}
+        onPrevious={() => {
+          const now = Date.now();
+          const current = advanceClock(tournament, now);
+          const back = rewind(current, current.currentLevel - 1);
+          if (back.message && !window.confirm(back.message)) return;
+          update((t) => {
+            const previous = changeLevel({ ...t, exchanges: back.exchanges }, -1, now);
+            return previous.endsAt ? { ...previous, endsAt: previous.endsAt + Date.now() - now } : previous;
+          });
+        }}
         onNext={() => update((t) => changeLevel(t, 1, Date.now()))}
         onExtend={() => {
           if (soundEnabled) void unlockAudio();

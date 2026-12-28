@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { buildBlindStructure } from './blinds';
 import { calculateStartingStack, CHIP_STOCK, DENOMINATIONS, stackValue, totalUsage } from './chips';
-import { exchangePlan } from './exchange';
+import { blank, bookExchange, distribute, rewind, exchangePlan } from './exchange';
 import { createBalancedTeams, initialFinance } from './finances';
 import { recordRound } from './ledger';
-import { party, settlementText } from './paymentStatus';
+import { paymentPlan, party, settlementText } from './paymentStatus';
 import { readSession } from './storage';
 import { suggestedPodium, toggleOut } from './table';
 import type { Tournament } from '../types/tournament';
@@ -28,7 +28,7 @@ function table(count = 7, hours = 3): Tournament {
     elapsedSeconds: 0,
     remainingSeconds: levels[0].durationSeconds,
     running: false,
-    page: 'clock',
+    page: 'plan',
   };
 }
 
@@ -119,4 +119,97 @@ it('preserves points and never exceeds stock across exchanges and skipped levels
     }
   }
   expect(remainders).toBeGreaterThan(0);
+});
+it('never pools individual remainders at the start, including all 24 formerly impossible cases', () => {
+  let starts = 0;
+  for (let n = 21; n <= 25; n++)
+    for (let hours = 1; hours <= 2; hours++) {
+      const t = table(n, hours);
+      for (const length of [10, 15, 20])
+        for (const pause of hours === 1 ? [0] : [0, 5, 10]) {
+          t.levels = buildBlindStructure(hours * 60, stackValue(t.stack), n, length, pause);
+          const first = exchangePlan(t)[0];
+          if (first?.index !== 0) continue;
+          starts++;
+          for (const row of first.rows) {
+            expect(stackValue(row.take)).toBe(stackValue(row.give));
+            expect(DENOMINATIONS.every((d) => row.take[d] <= t.stack[d])).toBe(true);
+          }
+          if (n >= 21 && hours === 1) expect(stackValue(first.take)).toBe(0);
+        }
+    }
+  expect(starts).toBe(24);
+});
+
+it('books only completed per-seat exchanges and reverses them at the break boundary', () => {
+  const t: Tournament = { ...table(), page: 'clock', currentLevel: 4 };
+  const [first] = exchangePlan(t);
+  const offer = t.players.map(({ id }, i) => ({
+    id,
+    available: { ...blank(), 5: [10, 10, 10, 10, 10, 11, 9][i] },
+  }));
+  const rows = distribute(first.before, first.target, offer);
+  expect(rows.map((r) => r.take[5])).toEqual([10, 10, 10, 10, 10, 10, 5]);
+  expect(rows.map((r) => r.give[25])).toEqual([2, 2, 2, 2, 2, 2, 1]);
+  const saved = bookExchange(t, first.index, rows);
+  const reload = readSession(JSON.stringify({ tournament: saved })).tournament!;
+  const [done, next] = exchangePlan(reload);
+  expect(done.rest[5]).toBe(5);
+  expect(next.before[25]).toBe(97);
+  expect(next.before[5]).toBe(5);
+  expect(bookExchange(saved, first.index, rows)).toBe(saved);
+  expect(rewind({ ...saved, currentLevel: 5 }, 4).message).toBe('');
+  expect(rewind(saved, 3).message).toContain('13 × 25');
+  expect(rewind(saved, 3).exchanges).toEqual({});
+  expect(saved.exchanges?.[first.index]).toEqual(rows);
+  expect(bookExchange(saved, first.index, null).exchanges).toEqual({});
+});
+
+it('rejects invented exchanges, excess counts and unconfirmed future stock', () => {
+  const t: Tournament = { ...table(), page: 'clock', currentLevel: 0 };
+  const [first, next] = exchangePlan(t);
+  expect(next.before[25]).toBe(84);
+  expect(() =>
+    distribute(first.before, first.target, [{ id: '1', available: { ...blank(), 5: 71 } }]),
+  ).toThrow();
+  const wrong = [{ id: '1', take: { ...blank(), 5: 5 }, give: { ...blank(), 25: 2 } }];
+  const active = { ...t, currentLevel: first.index };
+  expect(bookExchange(active, first.index, wrong)).toBe(active);
+  const restored = readSession(
+    JSON.stringify({ tournament: { ...t, exchanges: { [first.index]: wrong } } }),
+  );
+  expect(restored.tournament?.exchanges).toBeUndefined();
+  expect(restored.tournament?.players).toHaveLength(7);
+});
+
+it('rebuilds missing and inconsistent balances including archives and paid entries', () => {
+  const t = recordRound(table(2), { podium: ['1', '', ''] });
+  for (const balances of [undefined, {}, { '1': 0, '2': 0 }, { '1': -20, '2': 20 }, { '1': 15 }]) {
+    const corrupt = { ...t, balances, page: 'final' };
+    const warnings: string[] = [];
+    const saved = readSession(
+      JSON.stringify({ tournament: corrupt, previous: corrupt, archive: [corrupt] }),
+      (m) => warnings.push(m),
+    );
+    expect(warnings.length).toBe(3);
+    for (const x of [saved.tournament!, saved.previous!, saved.archive![0]]) {
+      expect(x.balances).toEqual({ '1': 15, '2': -15 });
+      expect(paymentPlan(x).open).toEqual([{ from: '2', to: '1', amount: 15 }]);
+    }
+    const paid = readSession(
+      JSON.stringify({ tournament: { ...corrupt, paid: paymentPlan(t).open } }),
+    ).tournament!;
+    expect(paymentPlan(paid).open).toEqual([]);
+    expect(paid.balances).toEqual(t.balances);
+  }
+});
+it('preserves historical carryovers separately and refuses to guess a lost one', () => {
+  const previous = recordRound(table(2), { podium: ['1', '', ''] });
+  const known = { ...previous, legacyBalances: true, balances: { '1': 13, '2': -13 } };
+  const saved = readSession(JSON.stringify({ tournament: known })).tournament!;
+  expect(saved.carryIn).toEqual({ '1': -2, '2': 2 });
+  expect(
+    readSession(JSON.stringify({ tournament: { ...saved, balances: {} } })).tournament?.balances,
+  ).toEqual(known.balances);
+  expect(readSession(JSON.stringify({ tournament: { ...known, balances: {} } })).tournament).toBeNull();
 });

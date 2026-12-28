@@ -221,3 +221,65 @@
     font-size: clamp(38px, 8svh, 54px);
   }
 }
+
+.exchange-step > small {
+  display: block;
+  margin-bottom: 8px;
+}
+.chip-input,
+.chip-log {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.exchange-step summary {
+  padding: 14px 0 4px;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 600;
+}
+.chip-player {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.chip-player > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.chip-player label {
+  font-size: 13px;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+  max-width: 84px;
+}
+.chip-player input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 6px;
+}
+.chip-player span,
+.chip-player small {
+  display: block;
+  margin-top: 4px;
+}
+.chip-player span {
+  color: #bcf4ce;
+}
+.chip-input > div:not(.chip-player) {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 5px;
+}
+.chip-input button:disabled {
+  opacity: 0.45;
+}
+.chip-log {
+  overflow-wrap: anywhere;
+}

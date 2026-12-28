@@ -1,6 +1,6 @@
 import { LiveTable } from './Table';
 import { levelNumber } from '../logic/blinds';
-import type { Tournament } from '../types/tournament';
+import type { Tournament, ExchangeRow } from '../types/tournament';
 
 const time = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -31,6 +31,7 @@ export function TournamentClock({
   active,
   onOut,
   onSkip,
+  onExchange,
   onToggle,
   onExtend,
   onNext,
@@ -44,6 +45,7 @@ export function TournamentClock({
   tournament: Tournament;
   onExtend: () => void;
   active: boolean;
+  onExchange: (index: number, rows: ExchangeRow[] | null) => void;
   onSkip: (index: number) => void;
   onOut: (id: string) => void;
   onToggle: () => void;
@@ -95,7 +97,7 @@ export function TournamentClock({
         </div>
         <div className="countdown">{time(tournament.remainingSeconds)}</div>
         <p className="elapsed">Vergangen · {time(tournament.elapsedSeconds)}</p>
-        <LiveTable onSkip={onSkip} t={tournament} onOut={onOut} active={active} />
+        <LiveTable onExchange={onExchange} onSkip={onSkip} t={tournament} onOut={onOut} active={active} />
         <div className="next">
           {next ? 'NÄCHSTES' : 'ZEITPLAN'}{' '}
           {next ? (

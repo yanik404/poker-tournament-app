@@ -1,3 +1,4 @@
+import { restoreTotals } from './restoreTotals';
 import { validateTournament, validSettings } from './validateSave';
 import { buildBlindStructure } from './blinds';
 import { stackValue } from './chips';
@@ -74,6 +75,7 @@ export function migrate(saved: Tournament): Tournament {
 // historical round before the user can change the next round's settings.
 function upgrade(t: Tournament, report: (s: string) => void) {
   validateTournament(t, report);
+  restoreTotals(t, report);
   for (const round of t.rounds ?? []) round.cash ??= !!t.cash;
 }
 

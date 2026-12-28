@@ -56,7 +56,14 @@ export interface Payment {
   to: string | null;
   amount: number;
 }
+export interface ExchangeRow {
+  id: string;
+  take: ChipStack;
+  give: ChipStack;
+}
 export interface Tournament {
+  exchanges?: Record<number, ExchangeRow[]>;
+  carryIn?: Record<string, number>;
   skippedExchanges?: number[];
   seats?: string[];
   dealer?: string;

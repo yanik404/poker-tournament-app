@@ -1,3 +1,4 @@
+import { validateExchanges } from './exchange';
 import { DENOMINATIONS } from './chips';
 import { ledgerKey } from './finances';
 import { validResult } from './ledger';
@@ -89,8 +90,8 @@ export function validateTournament(t: Tournament, report: (s: string) => void) {
   }
   if (t.editing !== undefined) check(count(t.editing) && t.rounds?.[t.editing]);
   if (t.draft !== undefined) check(shape(t.draft));
-  if (t.result !== undefined) check(shape(t.result) && t.balances && t.rounds?.length);
-  for (const balances of [t.balances, t.pendingBalances]) {
+  if (t.result !== undefined) check(shape(t.result) && t.rounds?.length);
+  for (const balances of [t.pendingBalances, t.carryIn]) {
     if (balances !== undefined)
       check(
         record(balances) && Object.entries(balances).every(([id, n]) => ids.has(id) && Number.isFinite(n)),
@@ -114,6 +115,12 @@ export function validateTournament(t: Tournament, report: (s: string) => void) {
   ) {
     delete t.skippedExchanges;
     report('Chipwechsel neu berechnet.');
+  }
+  try {
+    validateExchanges(t);
+  } catch {
+    delete t.exchanges;
+    report('Wechselprotokoll beschädigt. Bitte den Chipbestand am Tisch prüfen.');
   }
   if (t.seats !== undefined && (!unique(t.seats) || t.seats.length !== ids.size)) {
     delete t.seats;

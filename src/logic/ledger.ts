@@ -97,5 +97,12 @@ export function acceptBalances(t: Tournament, include: boolean): Tournament {
     for (const p of t.players)
       balances[p.id] = (cents(balances[p.id] ?? 0) + cents(t.pendingBalances?.[p.id] ?? 0)) / 100;
   }
-  return { ...t, balances, pendingBalances: undefined, legacyBalances: include, cash: false };
+  return {
+    ...t,
+    balances,
+    pendingBalances: undefined,
+    carryIn: include ? (t.pendingBalances ?? t.carryIn) : undefined,
+    legacyBalances: include,
+    cash: false,
+  };
 }

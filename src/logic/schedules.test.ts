@@ -1,3 +1,4 @@
+import { exchangePlan } from './exchange';
 import { chipChanges } from './table';
 import { it, expect } from 'vitest';
 import { calculateStartingStack, stackValue, isWithinStock, DENOMINATIONS } from './chips';
@@ -26,6 +27,24 @@ for (let players = 2; players <= 25; players++) {
             const levels = buildBlindStructure(total, value, players, minutes, pause);
             const label = [players, total, minutes, pause].join('/');
             for (const { index, target, chips, level } of chipChanges({ levels, stack })) {
+              if (index === 0) {
+                const seats = Array.from({ length: players }, (_, i) => ({ id: String(i), name: 'P' + i }));
+                const [start] = exchangePlan({
+                  levels,
+                  stack,
+                  players: seats,
+                  currentLevel: 0,
+                  page: 'plan',
+                });
+                expect(
+                  start.rows.every(
+                    (r) =>
+                      stackValue(r.take) === stackValue(r.give) &&
+                      DENOMINATIONS.every((d) => r.take[d] <= stack[d]),
+                  ),
+                  label,
+                ).toBe(true);
+              }
               const future = levels.slice(index).filter((l) => !l.isBreak);
               expect(levels[index].isBreak).toBeFalsy();
               expect(level).toEqual(levelNumber(levels, index));
