@@ -14,7 +14,8 @@ export const CHIP_COLOURS: Record<Denomination, { name: string; hex: string; tex
 };
 
 const blank = (): ChipStack => ({ 5: 0, 25: 0, 50: 0, 100: 0, 500: 0, 1000: 0 });
-export const stackValue = (stack: ChipStack) => DENOMINATIONS.reduce((total, chip) => total + chip * stack[chip], 0);
+export const stackValue = (stack: ChipStack) =>
+  DENOMINATIONS.reduce((total, chip) => total + chip * stack[chip], 0);
 
 // A player does not need an unlimited number of one denomination. These caps keep
 // the stack practical while still deliberately using lots of physical chips.
@@ -23,8 +24,14 @@ const PRACTICAL_MAX: ChipStack = { 5: 10, 25: 12, 50: 10, 100: 12, 500: 8, 1000:
 const durationBaseValue = (minutes: number) => {
   const safe = Math.max(60, Math.min(480, minutes));
   const points: Array<[number, number]> = [
-    [60, 2000], [120, 3000], [180, 5000], [240, 6500],
-    [300, 8000], [360, 9500], [420, 10500], [480, 12000],
+    [60, 2000],
+    [120, 3000],
+    [180, 5000],
+    [240, 6500],
+    [300, 8000],
+    [360, 9500],
+    [420, 10500],
+    [480, 12000],
   ];
   for (let i = 1; i < points.length; i++) {
     const [rightMinutes, rightValue] = points[i];
@@ -53,8 +60,6 @@ export function recommendedStackValue(players: number, totalMinutes: number): nu
   return Math.max(1500, Math.round((durationBaseValue(totalMinutes) * playerFactor) / 500) * 500);
 }
 
-const chipCount = (stack: ChipStack) => DENOMINATIONS.reduce((sum, chip) => sum + stack[chip], 0);
-
 /**
  * Builds an identical starting stack for every player from the exact GONSER
  * A-165 inventory. It aims for the duration/player target above and, among
@@ -70,31 +75,37 @@ export function calculateStartingStack(players: number, totalMinutes = 180): Chi
   for (const chip of DENOMINATIONS) {
     const reserveAware = Math.floor((CHIP_STOCK[chip] * 0.9) / safePlayers);
     const absolute = Math.floor(CHIP_STOCK[chip] / safePlayers);
-    const available = reserveAware > 0 ? reserveAware : absolute;
+    // 20 needs four red chips. Keep five when possible so round stacks
+    // remain reachable even with 19–20 players.
+    let available = reserveAware || absolute;
+    if (chip === 5) available = Math.max(available, Math.min(5, absolute));
+    // Two 500s keep a short stack playable without a hard-to-change 1000.
+    if (chip === 500 && targetValue === 1500) available = Math.max(available, Math.min(2, absolute));
     maxPerPlayer[chip] = Math.min(PRACTICAL_MAX[chip], available);
   }
 
   // Bounded knapsack. For every reachable value keep the solution containing
   // the greatest number of chips. This directly implements "as many chips as
   // makes sense" without exceeding the desired stack value or physical stock.
-  let states = new Map<number, ChipStack>([[0, blank()]]);
+  type Choice = { stack: ChipStack; count: number };
+  let states = new Map<number, Choice>([[0, { stack: blank(), count: 0 }]]);
   for (const chip of DENOMINATIONS) {
-    const next = new Map<number, ChipStack>();
+    const next = new Map<number, Choice>();
+    // A round nominal value must never take priority over making change.
+    const minimum = chip === 5 ? Math.min(4, maxPerPlayer[5]) : chip === 25 ? 1 : 0;
     for (const [value, current] of states) {
-      for (let count = 0; count <= maxPerPlayer[chip]; count++) {
+      for (let count = minimum; count <= maxPerPlayer[chip]; count++) {
         const newValue = value + count * chip;
         if (newValue > targetValue) break;
-        const candidate = { ...current, [chip]: count } as ChipStack;
-        const existing = next.get(newValue);
-        if (!existing || chipCount(candidate) > chipCount(existing)) next.set(newValue, candidate);
+        const total = current.count + count;
+        if ((next.get(newValue)?.count ?? -1) < total) {
+          next.set(newValue, { stack: { ...current.stack, [chip]: count }, count: total });
+        }
       }
     }
     states = next;
   }
-
-  if (states.has(targetValue)) return states.get(targetValue)!;
-  const bestValue = Math.max(...states.keys());
-  return states.get(bestValue) ?? blank();
+  return states.get(Math.max(...states.keys()))!.stack;
 }
 
 export function totalUsage(stack: ChipStack, players: number): ChipStack {
@@ -104,5 +115,5 @@ export function totalUsage(stack: ChipStack, players: number): ChipStack {
 }
 
 export function isWithinStock(stack: ChipStack, players: number): boolean {
-  return DENOMINATIONS.every(chip => stack[chip] * players <= CHIP_STOCK[chip]);
+  return DENOMINATIONS.every((chip) => stack[chip] * players <= CHIP_STOCK[chip]);
 }

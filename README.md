@@ -4,14 +4,14 @@ Eine schlanke, installierbare PWA für private Texas-Hold’em-Turniere. Sie ber
 
 ## Funktionen
 
-- Chip-Berechnung für den vorhandenen Bestand: 100× 5/25/50/100, 50× 500/1000. Kein Vorschlag überschreitet den Bestand; kleine Chips werden bewusst bevorzugt, damit die Startstacks reichlich Chips enthalten und trotzdem handlich bleiben.
+- Chip-Berechnung für den vorhandenen Bestand: 100× 5/25/50/100, 50× 500/1000. Alle Spieler bekommen gleich viele Chips jeder Farbe. Die Startblinds lassen sich mit diesen Chips legen.
 - Blind-Struktur passend zu Startstack, Turnierdauer, Leveldauer und optionaler Pause nach 60 Minuten.
 - Grossformatige Uhr mit Start, Pause, Weiter, Level vor/zurück und Reset.
 - Signalton und Vibration beim automatischen Levelwechsel (falls das Gerät dies unterstützt).
 - Persistente Wiederaufnahme: Einstellungen, Struktur, Level, Restzeit und Pausenstatus werden in `localStorage` gespeichert. Die Uhr verwendet einen absoluten Endzeitpunkt, damit ein Reload oder geschlossener Browser korrekt berücksichtigt wird.
-- Turnierkasse mit Spielernamen, frei wählbarem Buy-in und automatischer Verteilung des Hauptpots auf Platz 1–3 (50/30/20).
-- Optionaler Team-Modus: Es werden 2er-Teams gebildet; bei einer ungeraden Spielerzahl entsteht automatisch genau ein 3er-Team. Der Team-Pot wird pro Spieler erhoben, damit alle exakt gleich viel einzahlen, und vollständig dem Gewinnerteam gutgeschrieben.
-- Lokale Saldo-Historie: Einzahlungen und Gewinne werden pro Spielername weitergeführt und bei der nächsten Runde wieder angezeigt.
+- Turnierkasse mit Spielernamen, frei wählbarem Buy-in und einstellbaren Anteilen (standardmässig 50/30/20, zu zweit 100/0).
+- Ab vier Spielern sind Zweierteams möglich. Bei ungerader Spielerzahl gibt es genau ein Dreierteam. Der Team-Pot wird pro Spieler erhoben, damit alle exakt gleich viel einzahlen, und vollständig dem Gewinnerteam gutgeschrieben.
+- Jede Runde aktualisiert die Turniersalden. Ein neues Turnier beginnt bei null. Der lokale Verlauf pro Name wird separat gespeichert. Alte Spielstände können frühere Salden enthalten und werden entsprechend gekennzeichnet.
 - Klarer Rundenabschluss: „Runde beenden“ öffnet die Platzierungen und den Teamgewinner. Danach lässt sich direkt die nächste Runde mit neuen Pot-Beträgen starten oder das Turnier mit einem Zahlungsvorschlag abschliessen.
 - Offline-PWA mit Service Worker, Web-App-Manifest und eigenem Poker-Icon.
 
@@ -47,4 +47,14 @@ Die Seite einmal im Browser öffnen. In Chrome auf Android erscheint üblicherwe
 
 ## Hinweise zur Turnierlogik
 
-Startstacks sind pro Spieler identisch, enthalten bewusst ausreichend kleine Chips und werden bei höheren Spielerzahlen automatisch kleiner, damit keine Denomination überzogen wird. Die Blind-Struktur beginnt für normale Stacks mit 10/20 und steigert sich im bewährten Turnier-Rhythmus. Eine optionale Pause wird nach vier Blind-Levels eingefügt.
+Die App berechnet die Blinds aus dem tatsächlichen Startstack und der Spielerzahl. Ziel für den letzten Big Blind ist ungefähr ein Zwanzigstel aller Punkte. Damit hätten bei zwei verbleibenden Spielern beide im Durchschnitt etwa zehn Big Blinds. Die Uhr gibt den Zeitplan vor. Wann das Spiel tatsächlich endet, hängt von den Händen ab.
+
+Der übliche Einstieg ist 10/20. Sehr lange Pläne nutzen mehr Zwischenstufen. Bei wenigen Levels steigen die Einstiegsblinds, damit sich die Blinds pro Stufe höchstens verdoppeln. Bei weniger als 20 Big Blinds pro Person zeigt die App einen Hinweis. Kürzere Levels oder eine längere Gesamtdauer geben mehr Spielraum.
+
+Die optionale Pause beginnt nach 60 Spielminuten und zählt zur Gesamtdauer. Sie belegt keine Levelnummer. Bei einer Stunde entfällt die Pause. Angefangene letzte Levels nutzen die Restzeit. Die Uhr berücksichtigt auch mehrere verpasste Levels. Ton und Vibration können im Hintergrund vom Gerät blockiert werden. Nach dem erneuten Öffnen einmal tippen.
+
+Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bruchteilen entscheidet die Reihenfolge der Plätze bzw. der Teammitglieder. Mit „Nächste Runde“ bleiben die Salden und Spieler erhalten. Der Zahlungsvorschlag gilt für alle Runden dieses Turniers zusammen.
+
+## Prüfung
+
+Die Tests decken alle 1’728 Kombinationen aus 2–25 Spielern, 1–8 Stunden, 10/15/20 Minuten Leveldauer und 0/5/10 Minuten Pause ab. Weitere Tests prüfen die Uhr, Preise, Teams und Zahlungsvorschläge. Für einen Offline-Test zuerst den Produktionsbuild über die Vorschau öffnen und den Service Worker aktivieren lassen. Bei neuen Releases den Cache-Namen in public/sw.js ändern.

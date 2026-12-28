@@ -1,0 +1,77 @@
+import { it, expect } from 'vitest';
+import { calculateStartingStack, stackValue, isWithinStock, DENOMINATIONS } from './chips';
+import { buildBlindStructure, levelNumber } from './blinds';
+
+for (let players = 2; players <= 25; players++) {
+  it(
+    'plays all 72 schedules with ' + players + ' players',
+    () => {
+      for (let total = 60; total <= 480; total += 60) {
+        const stack = calculateStartingStack(players, total);
+        const value = stackValue(stack);
+        expect(isWithinStock(stack, players)).toBe(true);
+        const amounts = new Set([0]);
+        let tableCoverage = 0;
+        for (const chip of DENOMINATIONS) {
+          // With change at the table, there must be no gap in the reachable
+          // multiples of five between zero and the full value in play.
+          if (stack[chip]) expect(chip).toBeLessThanOrEqual(tableCoverage + 5);
+          tableCoverage += chip * stack[chip] * players;
+          for (let i = 0; i < stack[chip]; i++)
+            for (const sum of Array.from(amounts)) amounts.add(sum + chip);
+        }
+        for (const minutes of [10, 15, 20])
+          for (const pause of [0, 5, 10]) {
+            const levels = buildBlindStructure(total, value, players, minutes, pause);
+            const label = [players, total, minutes, pause].join('/');
+            const play = levels.filter((l) => !l.isBreak);
+            const end = play[play.length - 1].bigBlind;
+            expect(
+              levels.reduce((sum, l) => sum + l.durationSeconds, 0),
+              label,
+            ).toBe(total * 60);
+            expect(
+              levels.filter((l) => l.isBreak),
+              label,
+            ).toHaveLength(total > 60 && pause ? 1 : 0);
+            const index = levels.findIndex((l) => l.isBreak);
+            if (index >= 0) {
+              expect(levels[index].durationSeconds).toBe(pause * 60);
+              expect(index * minutes).toBe(60);
+              expect(levelNumber(levels, index + 1)).toBe(index + 1);
+            }
+            expect((value * players) / (2 * end), label).toBeGreaterThanOrEqual(8);
+            expect((value * players) / (2 * end), label).toBeLessThanOrEqual(12);
+            for (const [i, l] of play.entries()) {
+              const prev = play[i - 1]?.bigBlind;
+              if (
+                l.smallBlind * 2 !== l.bigBlind ||
+                l.smallBlind % 5 ||
+                l.smallBlind + l.bigBlind > tableCoverage ||
+                (prev && (l.bigBlind <= prev || l.bigBlind > prev * 2)) ||
+                l.durationSeconds < 180 ||
+                l.durationSeconds > minutes * 60 ||
+                (i < play.length - 1 && l.durationSeconds !== minutes * 60)
+              )
+                throw Error(label + ' ' + play.map((l) => l.bigBlind).join(','));
+              if (!i && (!amounts.has(l.smallBlind) || !amounts.has(l.bigBlind)))
+                throw Error(label + ' opening ' + l.bigBlind + ' ' + JSON.stringify(stack));
+            }
+          }
+      }
+    },
+    20000,
+  );
+}
+it('keeps leftover minutes and splits non-standard levels at the break', () => {
+  const levels = buildBlindStructure(123, 5000, 7, 17, 5);
+  expect(levels.reduce((n, l) => n + l.durationSeconds, 0)).toBe(123 * 60);
+  expect(
+    levels
+      .slice(
+        0,
+        levels.findIndex((l) => l.isBreak),
+      )
+      .reduce((n, l) => n + l.durationSeconds, 0),
+  ).toBe(3600);
+});

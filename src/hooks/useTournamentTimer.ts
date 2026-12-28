@@ -1,14 +1,27 @@
 import { useEffect, useRef } from 'react';
-import type { Tournament } from '../types/tournament';
 
-export function useTournamentTimer(tournament: Tournament | null, onTick: (seconds: number) => void, onEnd: () => void) {
-  const endRef = useRef(onEnd); endRef.current = onEnd;
+export function useTournamentTimer(
+  deadline: number | undefined,
+  onTick: (now: number) => void,
+  onEnd: () => void,
+) {
+  const lastSignal = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (!tournament?.running || !tournament.endsAt) return;
+    if (deadline === undefined) return;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((tournament.endsAt! - Date.now()) / 1000));
-      onTick(remaining); if (remaining === 0) endRef.current();
+      const now = Date.now();
+      onTick(now);
+      if (now >= deadline && lastSignal.current !== deadline) {
+        lastSignal.current = deadline;
+        onEnd();
+      }
     };
-    tick(); const id = window.setInterval(tick, 250); return () => clearInterval(id);
-  }, [tournament?.running, tournament?.endsAt, onTick]);
+    tick();
+    const id = window.setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [deadline, onTick, onEnd]);
 }
