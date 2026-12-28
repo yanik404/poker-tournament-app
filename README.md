@@ -49,11 +49,20 @@ Die Seite einmal im Browser öffnen. In Chrome auf Android erscheint üblicherwe
 
 Die App berechnet die Blinds aus dem tatsächlichen Startstack und der Spielerzahl. Ziel für den letzten Big Blind ist ungefähr ein Zwanzigstel aller Punkte. Damit hätten bei zwei verbleibenden Spielern beide im Durchschnitt etwa zehn Big Blinds. Die Uhr gibt den Zeitplan vor. Wann das Spiel tatsächlich endet, hängt von den Händen ab.
 
-Der übliche Einstieg ist 10/20. Sehr lange Pläne nutzen mehr Zwischenstufen. Bei wenigen Levels steigen die Einstiegsblinds, damit sich die Blinds pro Stufe höchstens verdoppeln. Bei weniger als 20 Big Blinds pro Person zeigt die App einen Hinweis. Kürzere Levels oder eine längere Gesamtdauer geben mehr Spielraum.
+Der übliche Einstieg ist 10/20. Sehr lange Pläne nutzen mehr Zwischenstufen. Bei wenigen Levels steigen die Einstiegsblinds, damit sich die Blinds pro Stufe höchstens verdoppeln. Ab zehn Spielern beginnt der Plan mindestens bei 25/50, damit die ersten beiden Blinds aus demselben Stack bezahlt werden können. Würde ein Spieler mit weniger als 20 Big Blinds starten, verkürzt die App die Levels und zeigt die Anpassung im Plan an. Die Gesamtdauer bleibt gleich.
 
 Die optionale Pause beginnt nach 60 Spielminuten und zählt zur Gesamtdauer. Sie belegt keine Levelnummer. Bei einer Stunde entfällt die Pause. Angefangene letzte Levels nutzen die Restzeit. Die Uhr berücksichtigt auch mehrere verpasste Levels. Ton und Vibration können im Hintergrund vom Gerät blockiert werden. Nach dem erneuten Öffnen einmal tippen.
 
 Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bruchteilen entscheidet die Reihenfolge der Plätze bzw. der Teammitglieder. Mit „Nächste Runde“ bleiben die Salden und Spieler erhalten. Der Zahlungsvorschlag gilt für alle Runden dieses Turniers zusammen.
+
+## Spielstände und Auszahlung
+
+- Am Ende der Spielzeit wiederholt „Letztes Level wiederholen“ die letzte Stufe mit denselben Blinds und derselben Länge.
+- Namen und noch offene Ergebnisse bleiben beim Neuladen im Browserprofil gespeichert. Nach dem Zurücksetzen oder dem Wechsel auf die Startseite kann das letzte Turnier wiederhergestellt werden. Ein gelöschter Browserspeicher lässt sich damit nicht wiederherstellen.
+- Wenn der Browser Web Locks unterstützt, bedient nur ein Fenster die Uhr. Andere Fenster zeigen den Stand an. „Hier übernehmen“ wechselt die Steuerung. Ohne Web Locks prüft die App vor dem Speichern, ob sich der Stand inzwischen verändert hat.
+- Bei der Übernahme älterer Spielstände fragt die App nach, bevor sie alte Beträge zusätzlich berücksichtigt. Laufende Uhren behalten ihren bisherigen Plan. Frühere Runden ohne gespeicherte Einzelergebnisse lassen sich nicht nachträglich bearbeiten.
+- Bei „Am Ende verrechnen“ bleiben alle Einsätze bis zur Schlussabrechnung offen. Bei „Einsätze in der Kasse“ zahlt die Kasse am Schluss die gesamten Gewinne aus. Die gewählte Variante gilt für alle Runden zusammen. Schon ausgeführte Zahlungen werden nicht erfasst.
+- Nur bezahlte Plätze und ein Team mit positivem Team-Pot müssen eingetragen werden. „Ergebnis korrigieren“ ersetzt die ursprüngliche Buchung. Auch auf der Abschlussseite lassen sich einzelne Runden korrigieren.
 
 ## Prüfung
 

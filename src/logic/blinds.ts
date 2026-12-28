@@ -9,11 +9,11 @@ const nearest = (values: number[], target: number) =>
 
 // The last level aims for about ten big blinds per player heads-up.
 // Preserve that target even when there are more levels than standard stakes.
-function stakesFor(count: number, chips: number) {
+function stakesFor(count: number, chips: number, minimumOpening: number) {
   const final = nearest(standard, Math.max(100, chips / 20));
   if (count === 1) return [20];
   let choices = standard.filter((bb) => bb <= final);
-  if (choices.length < count) {
+  if (choices.filter((bb) => bb >= minimumOpening).length < count) {
     choices = [];
     for (let bb = 20; bb <= final; bb += 10) {
       if (bb <= 300 || (bb <= 500 && bb % 20 === 0) || (bb <= 2000 && bb % 50 === 0) || bb % 100 === 0)
@@ -24,7 +24,7 @@ function stakesFor(count: number, chips: number) {
   // without a jump greater than 2x. Short turbo games start higher.
   const minima = [final];
   while (minima.length < count) minima.unshift(choices.find((bb) => bb * 2 >= minima[0])!);
-  const opening = Math.max(minima[0], count > 30 ? 50 : 20);
+  const opening = Math.max(minima[0], count > 30 ? 50 : minimumOpening);
   const stakes = [opening];
   for (let i = 1; i < count; i++) {
     const previous = stakes[i - 1];
@@ -66,7 +66,19 @@ export function buildBlindStructure(
     breakIndex = durations.length;
   }
   addSegment(totalMinutes - (pause ? 60 + pause : 0));
-  const stakes = stakesFor(durations.length, startStack * Math.max(2, Math.floor(players)));
+  // With only four or five red chips a player cannot post 20 and then 10
+  // without change. Start with 25/50 or higher for those tables.
+  const stakes = stakesFor(
+    durations.length,
+    startStack * Math.max(2, Math.floor(players)),
+    players >= 10 ? 50 : 20,
+  );
+  if (startStack < 20 * stakes[0]) {
+    // Use a divisor of 60 to keep both the scheduled break and end exact.
+    const shorter = [15, 12, 10, 6].find((m) => m < length);
+    if (shorter && Math.ceil((totalMinutes - pause) / shorter) > durations.length)
+      return buildBlindStructure(totalMinutes, startStack, players, shorter, breakMinutes);
+  }
   const levels: Level[] = durations.map((minutes, index) => ({
     id: 'level-' + (index + 1),
     smallBlind: stakes[index] / 2,

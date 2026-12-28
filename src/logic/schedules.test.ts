@@ -25,6 +25,18 @@ for (let players = 2; players <= 25; players++) {
             const levels = buildBlindStructure(total, value, players, minutes, pause);
             const label = [players, total, minutes, pause].join('/');
             const play = levels.filter((l) => !l.isBreak);
+            const actualMinutes = play[0].durationSeconds / 60;
+            expect(actualMinutes).toBeLessThanOrEqual(minutes);
+            expect(value / play[0].bigBlind, label).toBeGreaterThanOrEqual(20);
+            const remaining = { ...stack };
+            for (let due of [play[0].bigBlind, play[0].smallBlind]) {
+              for (const chip of [...DENOMINATIONS].reverse()) {
+                const used = Math.min(Math.floor(due / chip), remaining[chip]);
+                remaining[chip] -= used;
+                due -= used * chip;
+              }
+              expect(due, label).toBe(0);
+            }
             const end = play[play.length - 1].bigBlind;
             expect(
               levels.reduce((sum, l) => sum + l.durationSeconds, 0),
@@ -37,7 +49,7 @@ for (let players = 2; players <= 25; players++) {
             const index = levels.findIndex((l) => l.isBreak);
             if (index >= 0) {
               expect(levels[index].durationSeconds).toBe(pause * 60);
-              expect(index * minutes).toBe(60);
+              expect(index * actualMinutes).toBe(60);
               expect(levelNumber(levels, index + 1)).toBe(index + 1);
             }
             expect((value * players) / (2 * end), label).toBeGreaterThanOrEqual(8);
@@ -51,7 +63,7 @@ for (let players = 2; players <= 25; players++) {
                 (prev && (l.bigBlind <= prev || l.bigBlind > prev * 2)) ||
                 l.durationSeconds < 180 ||
                 l.durationSeconds > minutes * 60 ||
-                (i < play.length - 1 && l.durationSeconds !== minutes * 60)
+                (i < play.length - 1 && l.durationSeconds !== actualMinutes * 60)
               )
                 throw Error(label + ' ' + play.map((l) => l.bigBlind).join(','));
               if (!i && (!amounts.has(l.smallBlind) || !amounts.has(l.bigBlind)))

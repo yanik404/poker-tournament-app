@@ -1,29 +1,33 @@
 import { ledgerKey } from '../logic/finances';
-import { useEffect, useState } from 'react';
 import { Stepper } from './Stepper';
-import type { Player, Settings } from '../types/tournament';
+import type { Player, Settings, SetupDraft } from '../types/tournament';
 export function SetupForm({
+  draft,
+  onChange,
   onCreate,
-  initial,
+  onRestore,
 }: {
-  initial?: { settings: Settings; players: Player[] };
+  draft?: SetupDraft;
+  onChange: (draft: SetupDraft) => void;
   onCreate: (settings: Settings, players: Player[]) => void;
+  onRestore?: () => void;
 }) {
-  const [players, setPlayers] = useState(initial?.settings.players ?? 6);
-  const [hours, setHours] = useState(initial ? initial.settings.totalMinutes / 60 : 3);
-  const [level, setLevel] = useState(initial?.settings.levelMinutes ?? 15);
-  const [breakMinutes, setBreakMinutes] = useState(initial?.settings.breakMinutes ?? 5);
-  const [names, setNames] = useState<string[]>(
-    initial?.players.map((p) => p.name) ??
-      Array.from({ length: players }, (_, index) => `Spieler ${index + 1}`),
-  );
-  useEffect(
-    () =>
-      setNames((previous) =>
-        Array.from({ length: players }, (_, index) => previous[index] || `Spieler ${index + 1}`),
-      ),
-    [players],
-  );
+  const settings = draft?.settings ?? { players: 6, totalMinutes: 180, levelMinutes: 15, breakMinutes: 5 };
+  const { players, breakMinutes } = settings;
+  const hours = settings.totalMinutes / 60;
+  const level = settings.levelMinutes ?? 15;
+  const names = Array.from({ length: players }, (_, i) => draft?.names[i] ?? 'Spieler ' + (i + 1));
+  const change = (patch: Partial<Settings>) =>
+    onChange({ settings: { ...settings, ...patch }, names: draft?.names ?? names });
+  const setPlayers = (players: number) => change({ players });
+  const setHours = (hours: number) => change({ totalMinutes: hours * 60 });
+  const setLevel = (levelMinutes: number) => change({ levelMinutes });
+  const setBreakMinutes = (breakMinutes: number) => change({ breakMinutes });
+  const rename = (index: number, value: string) => {
+    const copy = [...(draft?.names ?? names)];
+    copy[index] = value;
+    onChange({ settings, names: copy });
+  };
   const cleaned = names.map((name, i) => name.trim() || 'Spieler ' + (i + 1));
   const duplicates = new Set(cleaned.map(ledgerKey)).size !== players;
   return (
@@ -33,6 +37,11 @@ export function SetupForm({
         <h1>Poker Tournament</h1>
         <p>Private Texas Hold’em Turniere</p>
       </div>
+      {onRestore && (
+        <button className="back" onClick={onRestore}>
+          Letztes Turnier wiederherstellen
+        </button>
+      )}
       <section className="panel">
         <Stepper label="Spieler" value={players} onChange={setPlayers} min={2} max={25} />
         <Stepper label="Spieldauer" value={hours} onChange={setHours} min={1} max={8} suffix=" Std." />
@@ -65,11 +74,7 @@ export function SetupForm({
                 aria-label={`Name Spieler ${index + 1}`}
                 value={name}
                 maxLength={24}
-                onChange={(event) =>
-                  setNames((old) =>
-                    old.map((value, itemIndex) => (itemIndex === index ? event.target.value : value)),
-                  )
-                }
+                onChange={(event) => rename(index, event.target.value)}
               />
             </label>
           ))}

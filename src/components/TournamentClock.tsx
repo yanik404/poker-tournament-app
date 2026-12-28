@@ -28,6 +28,7 @@ const SpeakerIcon = ({ muted }: { muted: boolean }) => (
 export function TournamentClock({
   tournament,
   onToggle,
+  onExtend,
   onNext,
   onPrevious,
   soundEnabled,
@@ -36,6 +37,7 @@ export function TournamentClock({
   onEndRound,
 }: {
   tournament: Tournament;
+  onExtend: () => void;
   onToggle: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -93,6 +95,11 @@ export function TournamentClock({
           )}
         </div>
       </section>
+      {!tournament.remainingSeconds && (
+        <button className="primary extend" onClick={onExtend}>
+          Letztes Level wiederholen · {time(level.durationSeconds)}
+        </button>
+      )}
       <button className="settle-button" onClick={onEndRound}>
         Runde beenden & Auszahlung
       </button>

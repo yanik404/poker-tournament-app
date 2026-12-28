@@ -34,7 +34,29 @@ export interface FinanceResult {
   winningTeamId?: string;
 }
 export type Page = 'setup' | 'plan' | 'clock' | 'results' | 'final';
+export interface Round {
+  finance: FinanceSettings;
+  teams: Team[];
+  result: FinanceResult;
+}
+export interface SetupDraft {
+  settings: Settings;
+  names: string[];
+}
+export interface Session {
+  tournament: Tournament | null;
+  setup?: SetupDraft;
+  previous?: Tournament;
+  history?: Record<string, number>;
+}
 export interface Tournament {
+  rounds?: Round[];
+  cash?: boolean;
+  pendingBalances?: Record<string, number>;
+  draft?: FinanceResult;
+  editing?: number;
+  inputs?: Record<string, string>;
+
   page?: Page;
   balances?: Record<string, number>;
   legacyBalances?: boolean;

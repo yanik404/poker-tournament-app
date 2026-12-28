@@ -8,6 +8,7 @@ import {
   totalTeamPot,
 } from '../logic/finances';
 import { levelNumber } from '../logic/blinds';
+import { PaymentMode } from './PaymentMode';
 import { TeamAssignments } from './TeamAssignments';
 import type { Tournament, FinanceSettings, Team } from '../types/tournament';
 
@@ -15,36 +16,48 @@ export function TournamentPlan({
   tournament,
   onChange,
   onStart,
+  onMode,
   onBack,
 }: {
   tournament: Tournament;
-  onChange: (finance: FinanceSettings, teams: Team[]) => void;
+  onChange: (finance: FinanceSettings, teams: Team[], inputs?: Record<string, string>) => void;
   onStart: () => void;
+  onMode: (cash: boolean) => void;
   onBack: () => void;
 }) {
   const { players, settings, finance, teams, stack, levels } = tournament;
   const use = totalUsage(stack, settings.players);
   const headsUp = players.length === 2;
   const places = headsUp ? ([0, 1] as const) : ([0, 1, 2] as const);
-  const prizes = mainPrizes(players, finance);
+  const prizes =
+    finance.prizePercentages.every((v) => v >= 0 && v <= 100) &&
+    finance.buyIn >= 0 &&
+    finance.buyIn <= 999999
+      ? mainPrizes(players, finance)
+      : [0, 0, 0];
   const prizeTotal = prizes.reduce((sum, p) => sum + p, 0);
-  const updateMoney = (field: 'buyIn' | 'teamPot', value: number) =>
-    onChange({ ...finance, [field]: Math.min(999999, Math.max(0, value)) }, teams);
-  const updatePrize = (index: number, value: number) => {
+  const inputs = tournament.inputs ?? {};
+  const input = (key: string, n: number) => inputs[key] ?? String(n);
+  const updateMoney = (field: 'buyIn' | 'teamPot', raw: string) =>
+    onChange({ ...finance, [field]: Number(raw) }, teams, { ...inputs, [field]: raw });
+  const updatePrize = (index: number, raw: string) => {
     const percentages: FinanceSettings['prizePercentages'] = [...finance.prizePercentages];
-    percentages[index] = Math.min(100, Math.max(0, value));
-    onChange({ ...finance, prizePercentages: percentages }, teams);
+    percentages[index] = Number(raw);
+    onChange({ ...finance, prizePercentages: percentages }, teams, { ...inputs, [index]: raw });
   };
   const setTeamMode = (enabled: boolean) =>
     onChange({ ...finance, teamSize: enabled ? 2 : 0 }, enabled ? createBalancedTeams(players) : []);
   const [first, second, third] = finance.prizePercentages;
-  const precise = (v: number) => v === cents(v) / 100;
+  const valid = (key: string, n: number, max: number) =>
+    input(key, n).trim() !== '' && n >= 0 && n <= max && n === cents(n) / 100;
   const prizesValid =
-    finance.prizePercentages.every(precise) &&
+    finance.prizePercentages.every((v, i) => valid(String(i), v, 100)) &&
     cents(first) + cents(second) + cents(third) === 10000 &&
     first > second &&
-    (headsUp || second > third);
-  const validMoney = precise(finance.buyIn) && (!teams.length || precise(finance.teamPot));
+    (second > third || (second === 0 && third === 0));
+  const validMoney =
+    valid('buyIn', finance.buyIn, 999999) && (!teams.length || valid('teamPot', finance.teamPot, 999999));
+  const minutes = levels[0].durationSeconds / 60;
   const depth = stackValue(stack) / levels[0].bigBlind;
   const continuing = Object.keys(tournament.balances ?? {}).length > 0;
   return (
@@ -90,6 +103,7 @@ export function TournamentPlan({
       </section>
       <section className="panel">
         <h2>Turnierkasse</h2>
+        <PaymentMode tournament={tournament} onMode={onMode} />
         <label className="money-input">
           Buy-in pro Spieler
           <input
@@ -97,8 +111,8 @@ export function TournamentPlan({
             type="number"
             min="0"
             step="0.01"
-            value={finance.buyIn}
-            onChange={(event) => updateMoney('buyIn', Number(event.target.value))}
+            value={input('buyIn', finance.buyIn)}
+            onChange={(event) => updateMoney('buyIn', event.target.value)}
           />
           <b>CHF</b>
         </label>
@@ -124,8 +138,8 @@ export function TournamentPlan({
                 type="number"
                 min="0"
                 step="0.01"
-                value={finance.teamPot}
-                onChange={(event) => updateMoney('teamPot', Number(event.target.value))}
+                value={input('teamPot', finance.teamPot)}
+                onChange={(event) => updateMoney('teamPot', event.target.value)}
               />
               <b>CHF</b>
             </label>
@@ -151,19 +165,51 @@ export function TournamentPlan({
                 </div>
               ))}
             </div>
-            <h3>Team-Pot gesamt {money(totalTeamPot(players, finance))}</h3>
+            {validMoney && <h3>Team-Pot gesamt {money(totalTeamPot(players, finance))}</h3>}
           </>
         )}
-        <h3>Einzahlung diese Runde</h3>
-        <div className="payment-list">
-          {players.map((player) => (
-            <span key={player.id}>
-              {player.name}
-              <b>{money(playerContribution(player, teams, finance))}</b>
-            </span>
+        {validMoney && (
+          <>
+            <h3>Einsatz pro Person</h3>
+            <div className="payment-list">
+              {players.map((player) => (
+                <span key={player.id}>
+                  {player.name}
+                  <b>{money(playerContribution(player, teams, finance))}</b>
+                </span>
+              ))}
+            </div>
+            <h3>Preisgeld · Hauptpot {money(finance.buyIn * players.length)}</h3>
+          </>
+        )}
+        <div className="splits">
+          {(headsUp
+            ? [
+                [100, 0, 0],
+                [70, 30, 0],
+              ]
+            : [
+                [50, 30, 20],
+                [70, 30, 0],
+                [100, 0, 0],
+              ]
+          ).map(([a, b, c]) => (
+            <button
+              key={a}
+              aria-pressed={first === a && second === b && third === c}
+              onClick={() =>
+                onChange({ ...finance, prizePercentages: [a, b, c] }, teams, {
+                  ...inputs,
+                  0: String(a),
+                  1: String(b),
+                  2: String(c),
+                })
+              }
+            >
+              {a === 100 ? 'Alles an Platz 1' : a === 70 ? '70 / 30' : '50 / 30 / 20'}
+            </button>
           ))}
         </div>
-        <h3>Preisgeld · Hauptpot {money(finance.buyIn * players.length)}</h3>
         <div className="prize-editor">
           {places.map((index) => (
             <label key={index}>
@@ -174,28 +220,35 @@ export function TournamentPlan({
                 min="0"
                 max="100"
                 step="0.01"
-                value={finance.prizePercentages[index]}
-                onChange={(event) => updatePrize(index, Number(event.target.value))}
+                value={input(String(index), finance.prizePercentages[index])}
+                onChange={(event) => updatePrize(index, event.target.value)}
               />
               <span>
-                {finance.prizePercentages[index]} % = {prizesValid ? money(prizes[index]) : '–'}
+                {finance.prizePercentages[index]} % ={' '}
+                {prizesValid && validMoney ? money(prizes[index]) : '–'}
               </span>
             </label>
           ))}
         </div>
         <p className="hint">
-          Auszahlung gesamt: <b>{prizesValid ? money(prizeTotal) : '–'}</b> von{' '}
-          {money(finance.buyIn * players.length)} Hauptpot.
+          Auszahlung gesamt: <b>{prizesValid && validMoney ? money(prizeTotal) : '–'}</b> von{' '}
+          {validMoney ? money(finance.buyIn * players.length) : '–'} Hauptpot.
         </p>
         {!prizesValid && (
           <p className="validation">
-            Die Anteile müssen genau 100 % ergeben und für jeden Platz kleiner werden. Maximal zwei
-            Nachkommastellen.
+            Insgesamt 100 % eingeben. Bezahlte Plätze erhalten absteigende Anteile. Auch 100/0/0 ist
+            möglich. Maximal zwei Nachkommastellen.
           </p>
         )}
       </section>
       <section className="panel">
         <h2>Blind-Plan</h2>
+        {minutes !== (settings.levelMinutes ?? 15) && (
+          <p className="notice">
+            Für mindestens 20 Big Blinds zum Start dauern die Levels {minutes} statt {settings.levelMinutes}{' '}
+            Minuten. Die Gesamtdauer bleibt gleich.
+          </p>
+        )}
         <p className="hint">
           {settings.totalMinutes} Minuten{' '}
           {settings.breakMinutes ? 'inkl. ' + settings.breakMinutes + ' Minuten Pause' : 'ohne Pause'} ·{' '}
@@ -224,7 +277,7 @@ export function TournamentPlan({
         </ol>
       </section>
       {!validMoney && (
-        <p className="validation">Bitte Beträge mit höchstens zwei Nachkommastellen eingeben.</p>
+        <p className="validation">Bitte 0 bis 999’999 CHF mit höchstens zwei Nachkommastellen eingeben.</p>
       )}
       <button className="primary" disabled={!prizesValid || !validMoney} onClick={onStart}>
         Turnier starten

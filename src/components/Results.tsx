@@ -1,64 +1,87 @@
-import { useState } from 'react';
-import { money, payoutByPlayer, playerContribution } from '../logic/finances';
-import { roundBalances } from '../logic/ledger';
+import { validResult, roundBalances } from '../logic/ledger';
+import { mainPrizes, money, payoutByPlayer, playerContribution } from '../logic/finances';
+
 import type { FinanceResult, Tournament } from '../types/tournament';
 
 export function Results({
   tournament: t,
   onBack,
+  onDraft,
+  onEdit,
   onSaved,
   onNextRound,
   onFinish,
 }: {
   tournament: Tournament;
   onBack: () => void;
+  onDraft: (r: FinanceResult) => void;
+  onEdit: () => void;
   onSaved: (result: FinanceResult) => void;
   onNextRound: () => void;
   onFinish: () => void;
 }) {
-  const [podium, setPodium] = useState<FinanceResult['podium']>(t.result?.podium ?? ['', '', '']);
-  const [winningTeamId, setWinningTeamId] = useState(t.result?.winningTeamId ?? '');
+  const editing = t.editing !== undefined;
   const saved = !!t.result;
-  const result = { podium, winningTeamId };
+  const result: FinanceResult = t.draft ?? t.result ?? { podium: ['', '', ''] };
+  const { podium, winningTeamId = '' } = result;
+  const prizes = mainPrizes(t.players, t.finance);
   const payouts = payoutByPlayer(t.players, t.teams, t.finance, result);
+  const members = t.teams
+    .find((team) => team.id === winningTeamId)
+    ?.memberIds.map((id) => t.players.find((p) => p.id === id)?.name);
   const changes = roundBalances(t, result);
   const places = podium.slice(0, t.players.length);
-  const valid =
-    places.every(Boolean) && new Set(places).size === places.length && (!t.teams.length || !!winningTeamId);
+  const valid = validResult(t, result);
   return (
     <main className="screen results">
       {!saved && (
         <button className="back" onClick={onBack}>
-          ‹ Zurück zur Uhr
+          {editing ? '‹ Korrektur abbrechen' : '‹ Zurück zur Uhr'}
         </button>
       )}
-      <h1>{saved ? 'Runde gespeichert' : 'Runde beenden'}</h1>
-      <section className="panel">
-        <h2>Hauptpot · Platzierungen</h2>
-        {places.map((id, i) => (
-          <label className="select-label podium" key={i}>
-            {i + 1}. Platz
-            <select
-              disabled={saved}
-              aria-label={i + 1 + '. Platz'}
-              value={id}
-              onChange={(e) => {
-                const updated: FinanceResult['podium'] = [...podium];
-                updated[i] = e.target.value;
-                setPodium(updated);
-              }}
-            >
-              <option value="">Spieler wählen</option>
-              {t.players.map((p) => (
-                <option key={p.id} value={p.id} disabled={podium.includes(p.id) && id !== p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </section>
-      {!!t.teams.length && (
+      <h1>
+        {editing
+          ? 'Runde ' + (t.editing! + 1) + ' korrigieren'
+          : saved
+            ? 'Runde gespeichert'
+            : 'Runde beenden'}
+      </h1>
+      {prizes.some(Boolean) && (
+        <section className="panel">
+          <h2>Hauptpot · Platzierungen</h2>
+          {places.map(
+            (id, i) =>
+              prizes[i] > 0 && (
+                <label className="select-label podium" key={i}>
+                  {i + 1}. Platz
+                  <select
+                    disabled={saved}
+                    aria-label={i + 1 + '. Platz'}
+                    value={id}
+                    onChange={(e) => {
+                      const updated: FinanceResult['podium'] = [...podium];
+                      for (let j = 0; j < updated.length; j++) if (!prizes[j]) updated[j] = '';
+                      updated[i] = e.target.value;
+                      onDraft({ ...result, podium: updated });
+                    }}
+                  >
+                    <option value="">Spieler wählen</option>
+                    {t.players.map((p) => (
+                      <option
+                        key={p.id}
+                        value={p.id}
+                        disabled={podium.some((other, k) => k !== i && prizes[k] > 0 && other === p.id)}
+                      >
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ),
+          )}
+        </section>
+      )}
+      {!!t.teams.length && t.finance.teamPot > 0 && (
         <section className="panel">
           <h2>Team-Pot</h2>
           <label className="select-label">
@@ -67,7 +90,7 @@ export function Results({
               disabled={saved}
               aria-label="Gewinnerteam"
               value={winningTeamId}
-              onChange={(e) => setWinningTeamId(e.target.value)}
+              onChange={(e) => onDraft({ ...result, winningTeamId: e.target.value })}
             >
               <option value="">Team wählen</option>
               {t.teams.map((team) => (
@@ -78,9 +101,15 @@ export function Results({
               ))}
             </select>
           </label>
+          {members && <p className="hint">{members.join(' · ')}</p>}
         </section>
       )}
       <section className="panel">
+        <p className="hint">
+          {t.cash
+            ? 'Die Kasse zahlt erst beim Turnierabschluss aus.'
+            : 'Die Einsätze werden erst beim Turnierabschluss verrechnet.'}
+        </p>
         <h2>{saved ? 'Turniersaldo nach dieser Runde' : 'Diese Runde'}</h2>
         <div className="settlement-list">
           {t.players.map((p) => {
@@ -89,8 +118,7 @@ export function Results({
               <div key={p.id}>
                 <b>{p.name}</b>
                 <span>
-                  Einzahlung {money(playerContribution(p, t.teams, t.finance))} · Gewinn{' '}
-                  {money(payouts[p.id])}
+                  Einsatz {money(playerContribution(p, t.teams, t.finance))} · Gewinn {money(payouts[p.id])}
                 </span>
                 <strong className={amount >= 0 ? 'positive' : 'negative'}>
                   {amount >= 0 ? '+' : ''}
@@ -106,10 +134,13 @@ export function Results({
       </section>
       {!saved ? (
         <button className="primary" disabled={!valid} onClick={() => onSaved(result)}>
-          Auszahlung & Saldo speichern
+          {editing ? 'Korrektur speichern' : 'Auszahlung & Saldo speichern'}
         </button>
       ) : (
         <div className="round-actions">
+          <button className="back" onClick={onEdit}>
+            Ergebnis korrigieren
+          </button>
           <button className="primary" onClick={onNextRound}>
             Nächste Runde
           </button>

@@ -47,3 +47,8 @@ export function changeLevel(old: Tournament, direction: 1 | -1, now: number): To
   const state = { ...pauseClock(old, now), currentLevel, remainingSeconds: next.durationSeconds };
   return old.running ? startClock(state, now) : state;
 }
+
+export function extendClock(t: Tournament, now: number): Tournament {
+  if (t.running || t.remainingSeconds !== 0 || t.currentLevel !== t.levels.length - 1 || t.result) return t;
+  return startClock({ ...t, remainingSeconds: t.levels[t.currentLevel].durationSeconds }, now);
+}
