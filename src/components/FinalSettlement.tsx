@@ -1,18 +1,48 @@
 import { money } from '../logic/finances';
-import { payments } from '../logic/payments';
-import type { Tournament } from '../types/tournament';
+import { paymentPlan, party, roundSummary, settlementText } from '../logic/paymentStatus';
+import { Share } from './Share';
+import type { Tournament, Payment } from '../types/tournament';
 export function FinalSettlement({
   tournament: t,
   onNewTournament,
+  onPaid,
+  ranking,
 
   onEdit,
 }: {
   tournament: Tournament;
+  onPaid: (items: Payment[]) => void;
+  ranking: React.ReactNode;
   onNewTournament: () => void;
 
   onEdit: (index: number) => void;
 }) {
-  const { balances, balanced, cash, cashRounds, directRounds, transfers, total } = payments(t);
+  const plan = paymentPlan(t);
+  const { balances, balanced, cashRounds, directRounds, total, open, paid, adjusted } = plan;
+  const text = settlementText(t, plan);
+  const cash = open.filter((x) => x.from === null);
+  const transfers = open.filter((x) => x.from !== null);
+  const checklist = (items: Payment[], done = false) => (
+    <ol className="transfer-list">
+      {items.map((x, i) => (
+        <li key={i}>
+          <label>
+            <input
+              type="checkbox"
+              checked={done}
+              onChange={() => onPaid(done ? paid.filter((item) => item !== x) : [...paid, x])}
+            />
+            <span>
+              <b>{party(t, x.from)}</b> → <b>{party(t, x.to)}</b>
+              <small>
+                {money(x.amount)} · {done ? 'Bezahlt' : 'Als bezahlt markieren'}
+              </small>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ol>
+  );
   const direct = directRounds.length > 0 || t.legacyBalances || !cashRounds.length;
   const list = (numbers: number[]) =>
     numbers.length ? (numbers.length > 1 ? 'Runden ' : 'Runde ') + numbers.join(', ') : '';
@@ -23,22 +53,24 @@ export function FinalSettlement({
         <p className="validation">Einsätze und Gewinne stimmen nicht überein. Bitte die Runden prüfen.</p>
       ) : (
         <>
-          {!!cashRounds.length && (
+          {adjusted && (
+            <section className="panel">
+              <h2>Nach der Korrektur</h2>
+              <p className="hint">
+                Bereits gezahlte Beträge sind abgezogen. Auch Rückzahlungen sind hier berücksichtigt.
+              </p>
+              {!!open.length && checklist(open)}
+            </section>
+          )}
+          {!adjusted && !!cashRounds.length && (
             <section className="panel">
               <h2>Aus der Kasse auszahlen</h2>
               <p className="hint">{list(cashRounds)} · Die Einsätze liegen bereits in der Kasse.</p>
               <h3>Gesamte Auszahlung · {money(total)}</h3>
-              <div className="settlement-list">
-                {cash.map((p) => (
-                  <div key={p.id}>
-                    <b>{p.name}</b>
-                    <strong>{money(p.amount)}</strong>
-                  </div>
-                ))}
-              </div>
+              {cash.length ? checklist(cash) : <p className="hint">Keine Auszahlung mehr offen.</p>}
             </section>
           )}
-          {direct && (
+          {!adjusted && direct && (
             <section className="panel">
               <h2>Zahlungsvorschlag</h2>
               <p className="hint">
@@ -51,20 +83,22 @@ export function FinalSettlement({
                 · Nur offene Einsätze untereinander verrechnen.
               </p>
               {transfers.length ? (
-                <ol className="transfer-list">
-                  {transfers.map((x, i) => (
-                    <li key={i}>
-                      <b>{x.from}</b>
-                      <span>gibt {money(x.amount)} an</span>
-                      <b>{x.to}</b>
-                    </li>
-                  ))}
-                </ol>
+                checklist(transfers)
               ) : (
                 <p className="hint">Alle Salden sind bereits ausgeglichen.</p>
               )}
             </section>
           )}
+          {!!paid.length && (
+            <section className="panel paid">
+              <h2>
+                {open.length ? 'Schon bezahlt' : 'Alles bezahlt'} · {paid.length}
+              </h2>
+              <p className="hint">Häkchen entfernen, um eine Zahlung wieder zu öffnen.</p>
+              {checklist(paid, true)}
+            </section>
+          )}
+          <Share key={text} text={text} />
         </>
       )}
       <section className="panel">
@@ -90,12 +124,7 @@ export function FinalSettlement({
               <b>
                 Runde {i + 1} · {r.cash ? 'Kasse' : 'Verrechnen'}
               </b>
-              <span>
-                {r.result.podium
-                  .map((id) => t.players.find((p) => p.id === id)?.name)
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
+              <span>{roundSummary(t, i)}</span>
               <button
                 className="back"
                 aria-label={'Runde ' + (i + 1) + ' korrigieren'}
@@ -106,11 +135,13 @@ export function FinalSettlement({
             </div>
           ))}
           <p className="hint">
-            Platzierung und Zahlungsart lassen sich pro Runde korrigieren. Bereits ausgeführte Zahlungen
-            werden dabei nicht erfasst.
+            Platzierung und Zahlungsart lassen sich pro Runde korrigieren. Markierte Zahlungen bleiben
+            berücksichtigt. Bei einem Wechsel der Zahlungsart bitte prüfen, welche Einsätze tatsächlich in
+            der Kasse liegen.
           </p>
         </section>
       )}
+      {ranking}
       <button className="primary" onClick={onNewTournament}>
         Neues Turnier erstellen
       </button>

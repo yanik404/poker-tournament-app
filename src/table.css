@@ -1,0 +1,186 @@
+.table-action,
+.share a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #e7c98509;
+  color: var(--gold);
+  border: 1px solid #e7c98550;
+  border-radius: 14px;
+  text-decoration: none;
+  min-height: 46px;
+  font-weight: 600;
+  width: 100%;
+  font-size: 15px;
+}
+.table-trigger {
+  background: transparent;
+  font-size: 15px;
+  color: var(--gold);
+  padding: 6px 12px;
+  min-height: 44px;
+}
+.table-trigger b {
+  font-size: 20px;
+  margin-left: 5px;
+}
+.table-trigger small {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.clock .next {
+  margin-top: 4px;
+}
+.table-dialog {
+  width: min(92vw, 460px);
+  max-height: 85svh;
+  background: #101f1a;
+  border: 1px solid #e7c98545;
+  border-radius: 22px;
+  color: var(--ink);
+  padding: 0 20px 16px;
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.table-dialog::backdrop {
+  background: #030a08cb;
+  backdrop-filter: blur(5px);
+}
+.table-heading,
+.chip-guide > div,
+.ranking li > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.table-heading {
+  background: #101f1a;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.table-heading h2,
+.table-heading button {
+  margin: 0;
+}
+.seats,
+.ranking ol {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+}
+.seats li,
+.ranking li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.seats li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 24px 1fr auto;
+  gap: 8px;
+  font-size: 15px;
+}
+.seats li > span {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.seats em,
+.seats small,
+.ranking small {
+  display: block;
+  color: var(--gold);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 500;
+}
+.seats small,
+.ranking small {
+  color: #b1c5bb;
+  margin-top: 5px;
+}
+.seats button {
+  min-height: 44px;
+  width: 74px;
+  font-size: 14px;
+}
+.chip-guide {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.chip-guide > div {
+  padding: 6px 0;
+  font-size: 14px;
+}
+.chip-guide b {
+  color: var(--gold);
+}
+.share summary,
+.ranking summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.share a {
+  margin: 10px 0 14px;
+  color: #bcf4ce;
+  border-color: #8fdaa750;
+  background: #8fdaa70a;
+}
+.share textarea {
+  font: inherit;
+  line-height: 1.5;
+  background: #0b1613;
+  color: var(--ink);
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.results .transfer-list li {
+  padding: 0;
+}
+.transfer-list label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  cursor: pointer;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.transfer-list label input {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  accent-color: #8fdaa7;
+}
+.transfer-list label span {
+  font-size: 16px;
+  color: var(--ink);
+}
+.transfer-list small {
+  display: block;
+  color: var(--gold);
+  margin-top: 5px;
+}
+.paid .transfer-list small {
+  color: #bcf4ce;
+}
+.round-summary span {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 740px) {
+  .clock .countdown {
+    width: min(28svh, 220px);
+    font-size: clamp(38px, 8svh, 54px);
+  }
+}

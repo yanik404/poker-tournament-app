@@ -15,6 +15,15 @@ Eine schlanke, installierbare PWA für private Texas-Hold’em-Turniere. Sie ber
 - Klarer Rundenabschluss: „Runde beenden“ öffnet die Platzierungen und den Teamgewinner. Danach lässt sich direkt die nächste Runde mit neuen Pot-Beträgen starten oder das Turnier mit einem Zahlungsvorschlag abschliessen.
 - Offline-PWA mit Service Worker, Web-App-Manifest und eigenem Poker-Icon.
 
+## Am Spielabend
+
+- Im Plan lassen sich Sitze und Startdealer auslosen. Bei aktivem Team-Pot können auch die Teams ausgelost und anschliessend angepasst werden.
+- Auf der Uhr öffnet die Spielerzahl die Tischansicht. „Raus“ und „Zurück“ ändern die verbleibende Spielerzahl und den Durchschnittsstack. Wenn eine Person übrig ist, schlägt die App die Platzierungen vor. Ein bereits bearbeiteter Entwurf bleibt erhalten. Die nächste Runde startet wieder mit allen Spielern.
+- Die sichtbare, laufende Uhr fordert automatisch eine Bildschirmsperre gegen das Einschlafen an. Die Tischansicht zeigt, ob der Browser sie gewährt. Beim Pausieren wird sie freigegeben.
+- Hinweise im Plan und auf der Uhr zeigen, wann einzelne Chipwerte für alle weiteren Blinds entbehrlich sind. Nur wertgleich nach Vorrat tauschen und Restchips behalten.
+- In der Schlussabrechnung einzelne Zahlungen abhaken oder wieder öffnen. Der kopierbare Text unterscheidet offene und bereits bezahlte Beträge. „In WhatsApp öffnen“ übergibt den Text an WhatsApp. Empfänger und Versand wählst du dort selbst.
+- Auf der Startseite und am Turnierende zeigt die Rangliste alle im Browser gespeicherten Runden einschliesslich der Sicherungen. Gleiche Namen zählen zusammen. Siege entsprechen ersten Plätzen, Gewinn und Verlust den positiven und negativen Rundensalden inklusive Team-Pot. Auch ohne Hauptpot lässt sich ein Sieger angeben. Alte Überträge ohne Rundendetails zählen hier nicht mit.
+
 ## Lokale Installation
 
 ```bash
@@ -64,7 +73,7 @@ Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bru
 - Namen und noch offene Ergebnisse bleiben beim Neuladen im Browserprofil gespeichert. Auch nach dem Erstellen eines neuen Plans bleiben frühere Turniere über die Startseite und den neuen Plan erreichbar. Nach mehreren Neustarts stehen ältere Sicherungen unter „Weitere Spielstände“. Das Archiv liegt im lokalen Browserspeicher. Ein gelöschter Browserspeicher lässt sich damit nicht wiederherstellen.
 - Wenn der Browser Web Locks unterstützt, bedient nur ein Fenster die Uhr. Andere Fenster zeigen den Stand an. „Hier übernehmen“ wechselt die Steuerung. Ohne Web Locks prüft die App vor dem Speichern, ob sich der Stand inzwischen verändert hat.
 - Bei der Übernahme älterer Spielstände fragt die App nach, bevor sie alte Beträge zusätzlich berücksichtigt. Laufende Uhren behalten ihren bisherigen Plan. Frühere Runden ohne gespeicherte Einzelergebnisse lassen sich nicht nachträglich bearbeiten.
-- Bei „Am Ende verrechnen“ bleiben alle Einsätze bis zur Schlussabrechnung offen. Bei „Einsätze in der Kasse“ zahlt die Kasse am Schluss die gesamten Gewinne aus. Die gewählte Variante gilt für alle Runden zusammen. Schon ausgeführte Zahlungen werden nicht erfasst.
+- Bei „Am Ende verrechnen“ bleiben alle Einsätze bis zur Schlussabrechnung offen. Bei „Einsätze in der Kasse“ zahlt die Kasse am Schluss die gesamten Gewinne aus. Die Zahlungsart gilt pro Runde. Abgehakte Zahlungen werden bei Korrekturen mitgerechnet. Beim Ändern der Zahlungsart prüfen, welche Einsätze tatsächlich in der Kasse liegen.
 - Nur bezahlte Plätze und ein Team mit positivem Team-Pot müssen eingetragen werden. „Ergebnis korrigieren“ ersetzt die ursprüngliche Buchung. Auch auf der Abschlussseite lassen sich einzelne Runden korrigieren.
 
 ## Prüfung

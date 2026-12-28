@@ -1,3 +1,5 @@
+import { ChipGuide, TableDraw } from './Table';
+import { shuffled } from '../logic/table';
 import { hasResults } from '../logic/sessions';
 import { CHIP_COLOURS, CHIP_STOCK, DENOMINATIONS, stackValue, totalUsage } from '../logic/chips';
 import {
@@ -17,12 +19,14 @@ export function TournamentPlan({
   tournament,
   onChange,
   onStart,
+  onDraw,
   onMode,
   onBack,
   backups,
 }: {
   tournament: Tournament;
   onChange: (finance: FinanceSettings, teams: Team[], inputs?: Record<string, string>) => void;
+  onDraw: () => void;
   onStart: () => void;
   onMode: (cash: boolean) => void;
   onBack: () => void;
@@ -70,6 +74,7 @@ export function TournamentPlan({
       </button>
       <h1>Dein Turnier</h1>
       {backups}
+      <TableDraw t={tournament} onDraw={onDraw} />
       <section className="panel">
         <h2>Startstack pro Spieler</h2>
         <div className="stack-value">
@@ -151,6 +156,12 @@ export function TournamentPlan({
               Alle zahlen Buy-in und Teambeitrag. Bei ungerader Spielerzahl gibt es neben den Zweierteams
               ein Dreierteam.
             </p>
+            <button
+              className="table-action"
+              onClick={() => onChange(finance, createBalancedTeams(shuffled(players)))}
+            >
+              Teams auslosen
+            </button>
             <TeamAssignments
               players={players}
               teams={teams}
@@ -279,6 +290,7 @@ export function TournamentPlan({
             </li>
           ))}
         </ol>
+        <ChipGuide t={tournament} />
       </section>
       {!validMoney && (
         <p className="validation">Bitte 0 bis 999’999 CHF mit höchstens zwei Nachkommastellen eingeben.</p>

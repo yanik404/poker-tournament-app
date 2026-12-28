@@ -1,3 +1,5 @@
+import { Ranking } from './components/Ranking';
+import { drawTable, toggleOut } from './logic/table';
 import { archiveCurrent, restoreBackup, backups, hasResults, finishWithoutBooking } from './logic/sessions';
 import { Backups } from './components/Backups';
 import { useCallback, useEffect, useState } from 'react';
@@ -135,6 +137,8 @@ export default function App() {
           ...plan,
           players,
           balances: {},
+          seats: reuse ? previous.seats : undefined,
+          dealer: reuse ? previous.dealer : undefined,
           rounds: [],
           page: 'plan',
           teams: reuse ? previous.teams : [],
@@ -170,7 +174,14 @@ export default function App() {
     update((t) => (t.running ? pauseClock(t, now) : startClock({ ...t, page: 'clock' }, now)));
   };
   const nextRound = () =>
-    update((t) => ({ ...t, ...schedule(t.settings), page: 'plan', result: undefined, draft: undefined }));
+    update((t) => ({
+      ...t,
+      ...schedule(t.settings),
+      eliminated: undefined,
+      page: 'plan',
+      result: undefined,
+      draft: undefined,
+    }));
   const edit = (editing: number) =>
     update((t) => ({
       ...t,
@@ -187,7 +198,12 @@ export default function App() {
           draft={session.setup}
           onChange={(setup) => commit((s) => ({ ...s, setup }))}
           onCreate={create}
-          backups={backupMenu}
+          backups={
+            <>
+              {backupMenu}
+              <Ranking session={session} />
+            </>
+          }
         />
       );
     if (tournament.pendingBalances && tournament.page !== 'clock')
@@ -200,6 +216,7 @@ export default function App() {
     if (tournament.page === 'plan')
       return (
         <TournamentPlan
+          onDraw={() => update(drawTable)}
           backups={!hasResults(tournament) ? backupMenu : null}
           tournament={tournament}
           onMode={mode}
@@ -233,9 +250,19 @@ export default function App() {
         />
       );
     if (tournament.page === 'final')
-      return <FinalSettlement tournament={tournament} onEdit={edit} onNewTournament={reset} />;
+      return (
+        <FinalSettlement
+          ranking={<Ranking session={session} />}
+          onPaid={(paid) => update((t) => ({ ...t, paid }))}
+          tournament={tournament}
+          onEdit={edit}
+          onNewTournament={reset}
+        />
+      );
     return (
       <TournamentClock
+        active={active}
+        onOut={(id) => update((t) => toggleOut(t, id))}
         onCancel={cancel}
         tournament={tournament}
         onToggle={toggle}

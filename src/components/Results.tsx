@@ -1,3 +1,4 @@
+import { suggestedPodium } from '../logic/table';
 import { PaymentMode } from './PaymentMode';
 import { validResult, roundBalances } from '../logic/ledger';
 import { mainPrizes, money, payoutByPlayer, playerContribution } from '../logic/finances';
@@ -27,7 +28,7 @@ export function Results({
 }) {
   const editing = t.editing !== undefined;
   const saved = !!t.result;
-  const result: FinanceResult = t.draft ?? t.result ?? { podium: ['', '', ''] };
+  const result: FinanceResult = t.draft ?? t.result ?? suggestedPodium(t);
   const { podium, winningTeamId = '' } = result;
   const prizes = mainPrizes(t.players, t.finance);
   const payouts = payoutByPlayer(t.players, t.teams, t.finance, result);
@@ -54,6 +55,26 @@ export function Results({
       {editing && (
         <section className="panel">
           <PaymentMode tournament={t} onMode={onMode} />
+        </section>
+      )}
+      {!prizes.some(Boolean) && (
+        <section className="panel">
+          <label className="select-label">
+            Rundensieger (optional)
+            <select
+              disabled={saved}
+              aria-label="Rundensieger (optional)"
+              value={podium[0]}
+              onChange={(e) => onDraft({ ...result, podium: [e.target.value, '', ''] })}
+            >
+              <option value="">Ohne Platzierung</option>
+              {t.players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </section>
       )}
       {prizes.some(Boolean) && (

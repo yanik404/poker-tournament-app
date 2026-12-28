@@ -51,7 +51,16 @@ export interface Session {
   archive?: Tournament[];
   history?: Record<string, number>;
 }
+export interface Payment {
+  from: string | null; // null represents the cash box
+  to: string | null;
+  amount: number;
+}
 export interface Tournament {
+  seats?: string[];
+  dealer?: string;
+  eliminated?: string[];
+  paid?: Payment[];
   rounds?: Round[];
   archivedAt?: number;
   draftCash?: boolean;

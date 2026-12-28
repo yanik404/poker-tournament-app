@@ -8,6 +8,7 @@ import './settlement.css';
 import './round.css';
 import './prizes.css';
 import './polish.css';
+import './table.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

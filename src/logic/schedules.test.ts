@@ -1,3 +1,4 @@
+import { chipChanges } from './table';
 import { it, expect } from 'vitest';
 import { calculateStartingStack, stackValue, isWithinStock, DENOMINATIONS } from './chips';
 import { buildBlindStructure, levelNumber } from './blinds';
@@ -24,6 +25,18 @@ for (let players = 2; players <= 25; players++) {
           for (const pause of [0, 5, 10]) {
             const levels = buildBlindStructure(total, value, players, minutes, pause);
             const label = [players, total, minutes, pause].join('/');
+            for (const { index, target, chips, level } of chipChanges({ levels, stack })) {
+              const future = levels.slice(index).filter((l) => !l.isBreak);
+              expect(levels[index].isBreak).toBeFalsy();
+              expect(level).toEqual(levelNumber(levels, index));
+              expect(chips.every((chip) => stack[chip] > 0 && chip < target && target % chip === 0)).toBe(
+                true,
+              );
+              expect(
+                future.every((l) => l.smallBlind % target === 0 && l.bigBlind % target === 0),
+                label,
+              ).toBe(true);
+            }
             const play = levels.filter((l) => !l.isBreak);
             const actualMinutes = play[0].durationSeconds / 60;
             expect(actualMinutes).toBeLessThanOrEqual(minutes);

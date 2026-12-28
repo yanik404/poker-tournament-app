@@ -1,3 +1,4 @@
+import { LiveTable } from './Table';
 import { levelNumber } from '../logic/blinds';
 import type { Tournament } from '../types/tournament';
 
@@ -27,6 +28,8 @@ const SpeakerIcon = ({ muted }: { muted: boolean }) => (
 
 export function TournamentClock({
   tournament,
+  active,
+  onOut,
   onToggle,
   onExtend,
   onNext,
@@ -39,6 +42,8 @@ export function TournamentClock({
 }: {
   tournament: Tournament;
   onExtend: () => void;
+  active: boolean;
+  onOut: (id: string) => void;
   onToggle: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -88,6 +93,7 @@ export function TournamentClock({
         </div>
         <div className="countdown">{time(tournament.remainingSeconds)}</div>
         <p className="elapsed">Vergangen · {time(tournament.elapsedSeconds)}</p>
+        <LiveTable t={tournament} onOut={onOut} active={active} />
         <div className="next">
           {next ? 'NÄCHSTES' : 'ZEITPLAN'}{' '}
           {next ? (
