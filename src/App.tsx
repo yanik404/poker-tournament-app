@@ -179,6 +179,7 @@ export default function App() {
       ...t,
       ...schedule(t.settings),
       eliminated: undefined,
+      skippedExchanges: undefined,
       page: 'plan',
       result: undefined,
       draft: undefined,
@@ -263,6 +264,17 @@ export default function App() {
     return (
       <TournamentClock
         active={active}
+        onSkip={(index) =>
+          update((t) => {
+            const skipped = t.skippedExchanges ?? [];
+            return {
+              ...t,
+              skippedExchanges: skipped.includes(index)
+                ? skipped.filter((x) => x !== index)
+                : [...skipped, index],
+            };
+          })
+        }
         onOut={(id) => update((t) => toggleOut(t, id))}
         onCancel={cancel}
         tournament={tournament}

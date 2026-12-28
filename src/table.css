@@ -111,16 +111,53 @@
   width: 74px;
   font-size: 14px;
 }
-.chip-guide {
+
+.exchange {
+  margin-top: 20px;
   border-top: 1px solid var(--line);
-  margin-top: 16px;
 }
-.chip-guide > div {
-  padding: 6px 0;
-  font-size: 14px;
+.exchange-step {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+  background: #07151077;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
-.chip-guide b {
+.exchange-step > b {
   color: var(--gold);
+  display: block;
+  margin-bottom: 10px;
+}
+.exchange-step > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 6px;
+}
+.exchange-step small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.exchange-step p {
+  margin: 9px 0 0;
+  font-size: 14px;
+  color: var(--gold);
+}
+.exchange-step .table-action {
+  margin-top: 12px;
+  font-size: 14px;
+  min-height: 42px;
+}
+.exchange-step.skipped > div,
+.exchange-step.skipped p {
+  display: none;
+}
+.exchange-step.skipped > b {
+  color: var(--muted);
 }
 .share summary,
 .ranking summary {

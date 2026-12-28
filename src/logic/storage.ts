@@ -1,3 +1,4 @@
+import { validateTournament, validSettings } from './validateSave';
 import { buildBlindStructure } from './blinds';
 import { stackValue } from './chips';
 import type { Session, Tournament } from '../types/tournament';
@@ -9,7 +10,7 @@ const OLD = 'poker-tournament-active-v1';
 
 function check(t: Tournament) {
   if (
-    !t.settings ||
+    !validSettings(t.settings) ||
     !Array.isArray(t.levels) ||
     !t.levels[t.currentLevel] ||
     !t.levels.every((l) => l.durationSeconds > 0) ||
@@ -71,24 +72,71 @@ export function migrate(saved: Tournament): Tournament {
 }
 // v7 stored a single mode per tournament. Freeze that mode on each
 // historical round before the user can change the next round's settings.
-function upgrade(t: Tournament) {
-  check(t);
+function upgrade(t: Tournament, report: (s: string) => void) {
+  validateTournament(t, report);
   for (const round of t.rounds ?? []) round.cash ??= !!t.cash;
 }
 
-export function readSession(raw: string | null): Session {
+export function readSession(raw: string | null, report: (s: string) => void = () => {}): Session {
   if (raw !== null) {
-    const session = JSON.parse(raw) as Session;
-    if (!session || !('tournament' in session)) throw new Error('Spielstand fehlt');
-    if (session.tournament) upgrade(session.tournament);
-    if (session.previous) upgrade(session.previous);
-    for (const backup of session.archive ?? []) upgrade(backup);
+    let session: Session;
+    try {
+      session = JSON.parse(raw) as Session;
+      if (!session || !('tournament' in session)) throw new Error('Spielstand fehlt');
+    } catch {
+      report('Der Spielstand ist nicht lesbar. Die Originaldaten bleiben separat erhalten.');
+      return { tournament: null };
+    }
+    function load(t: Tournament, warning: string) {
+      try {
+        upgrade(t, report);
+        return t;
+      } catch {
+        report(warning);
+        return null;
+      }
+    }
+    if (session.tournament !== null)
+      session.tournament = load(
+        session.tournament,
+        'Aktives Turnier beschädigt. Die Buchungen wurden nicht übernommen.',
+      );
+    const all: Tournament[] = [];
+    if (session.archive !== undefined && !Array.isArray(session.archive)) {
+      delete session.archive;
+      report('Archiv nicht lesbar.');
+    }
+    for (const backup of [session.previous, ...(session.archive ?? [])]) {
+      if (backup === undefined) continue;
+      const valid = load(backup, 'Beschädigte Sicherung ausgelassen.');
+      if (valid) all.push(valid);
+    }
+    if (session.previous !== undefined || session.archive !== undefined)
+      [session.previous, ...session.archive] = all;
+    if (
+      session.setup &&
+      (!validSettings(session.setup.settings) ||
+        !Array.isArray(session.setup.names) ||
+        !session.setup.names.every((name) => name == null || typeof name === 'string'))
+    ) {
+      delete session.setup;
+      report('Ungültige Turniereinstellungen zurückgesetzt.');
+    }
+    if (
+      session.history &&
+      (typeof session.history !== 'object' ||
+        Array.isArray(session.history) ||
+        !Object.values(session.history).every(Number.isFinite))
+    ) {
+      delete session.history;
+      report('Ungültige historische Salden ausgelassen.');
+    }
     return session;
   }
   const old = localStorage.getItem(OLD);
   if (!old) return { tournament: null };
   const tournament = migrate(JSON.parse(old));
-  upgrade(tournament);
+  upgrade(tournament, report);
   return {
     tournament,
     setup: { settings: tournament.settings, names: tournament.players.map((p) => p.name) },

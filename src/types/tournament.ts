@@ -57,6 +57,7 @@ export interface Payment {
   amount: number;
 }
 export interface Tournament {
+  skippedExchanges?: number[];
   seats?: string[];
   dealer?: string;
   eliminated?: string[];

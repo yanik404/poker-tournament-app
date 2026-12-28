@@ -1,5 +1,5 @@
 import type { Payment, Tournament } from '../types/tournament';
-import { cents, money } from './finances';
+import { cents, money, ledgerKey } from './finances';
 import { payments } from './payments';
 import { suggestTransfers } from './settlement';
 
@@ -37,7 +37,11 @@ export function paymentPlan(t: Tournament) {
 }
 
 export function party(t: Tournament, id: string | null) {
-  return id === null ? 'Turnierkasse' : (t.players.find((p) => p.id === id)?.name ?? 'Unbekannt');
+  if (id !== null) return t.players.find((p) => p.id === id)?.name ?? 'Unbekannt';
+  const taken = new Set(t.players.map((p) => ledgerKey(p.name)));
+  let label = 'Turnierkasse';
+  while (taken.has(ledgerKey(label))) label += ' (Topf)';
+  return label;
 }
 export function roundSummary(t: Tournament, index: number) {
   const r = t.rounds![index];

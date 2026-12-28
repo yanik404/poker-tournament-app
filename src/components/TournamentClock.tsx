@@ -30,6 +30,7 @@ export function TournamentClock({
   tournament,
   active,
   onOut,
+  onSkip,
   onToggle,
   onExtend,
   onNext,
@@ -43,6 +44,7 @@ export function TournamentClock({
   tournament: Tournament;
   onExtend: () => void;
   active: boolean;
+  onSkip: (index: number) => void;
   onOut: (id: string) => void;
   onToggle: () => void;
   onNext: () => void;
@@ -93,7 +95,7 @@ export function TournamentClock({
         </div>
         <div className="countdown">{time(tournament.remainingSeconds)}</div>
         <p className="elapsed">Vergangen · {time(tournament.elapsedSeconds)}</p>
-        <LiveTable t={tournament} onOut={onOut} active={active} />
+        <LiveTable onSkip={onSkip} t={tournament} onOut={onOut} active={active} />
         <div className="next">
           {next ? 'NÄCHSTES' : 'ZEITPLAN'}{' '}
           {next ? (

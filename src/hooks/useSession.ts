@@ -8,6 +8,8 @@ export function useSession() {
   const [active, setActive] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
+  const recovery = useRef<string | null>(null);
   const current = useRef(empty);
   const raw = useRef<string | null>(null);
   const owner = useRef(false);
@@ -16,7 +18,12 @@ export function useSession() {
   const sync = useCallback(() => {
     try {
       raw.current = localStorage.getItem(KEY);
-      current.current = readSession(raw.current);
+      const issues = new Set<string>();
+      current.current = readSession(raw.current, (msg) => issues.add(msg));
+      writable.current = true;
+      recovery.current = issues.size ? raw.current : null;
+      setWarning([...issues].join(' '));
+      setError('');
       render(current.current);
     } catch {
       writable.current = false;
@@ -104,6 +111,11 @@ export function useSession() {
             sync();
             return;
           }
+          // Preserve the exact source before committing the repaired session.
+          if (recovery.current !== null) {
+            localStorage.setItem(KEY + '-recovery-' + Date.now(), recovery.current);
+            recovery.current = null;
+          }
           const encoded = JSON.stringify(next);
           localStorage.setItem(KEY, encoded);
           raw.current = encoded;
@@ -117,5 +129,12 @@ export function useSession() {
     },
     [sync],
   );
-  return { session, ready, active, error, commit, takeover: () => takeover.current() };
+  return {
+    session,
+    ready,
+    active,
+    error: [warning, error].filter(Boolean).join(' '),
+    commit,
+    takeover: () => takeover.current(),
+  };
 }

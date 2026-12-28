@@ -38,6 +38,8 @@ export function Results({
   const changes = roundBalances(t, result);
   const places = podium.slice(0, t.players.length);
   const valid = validResult(t, result);
+  const suggested = !saved && !editing ? suggestedPodium(t).podium : undefined;
+  const mismatch = suggested?.[0] && suggested.some((id, i) => id !== podium[i]);
   return (
     <main className="screen results">
       {!saved && (
@@ -52,6 +54,14 @@ export function Results({
             ? 'Runde gespeichert'
             : 'Runde beenden'}
       </h1>
+      {suggested && mismatch && (
+        <section className="panel">
+          <p className="hint">Die Platzierung weicht vom Tisch ab. Bitte vor dem Speichern prüfen.</p>
+          <button className="table-action" onClick={() => onDraft({ ...result, podium: suggested })}>
+            Platzierung vom Tisch übernehmen
+          </button>
+        </section>
+      )}
       {editing && (
         <section className="panel">
           <PaymentMode tournament={t} onMode={onMode} />

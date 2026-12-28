@@ -26,9 +26,13 @@ export function tableState(t: Tournament) {
 }
 export function toggleOut(t: Tournament, id: string): Tournament {
   const { out, remaining } = tableState(t);
-  if (out.includes(id)) return { ...t, eliminated: out.filter((x) => x !== id) };
-  if (remaining.length <= 1 || !remaining.some((p) => p.id === id)) return t;
-  return { ...t, eliminated: [...out, id] };
+  if (!out.includes(id) && (remaining.length <= 1 || !remaining.some((p) => p.id === id))) return t;
+  const eliminated = out.includes(id) ? out.filter((x) => x !== id) : [...out, id];
+  const next = { ...t, eliminated };
+  // A team choice can save the old suggested podium as part of the draft.
+  // Only a real change at the table invalidates that draft's placements.
+  if (t.draft) next.draft = { ...t.draft, ...suggestedPodium(next) };
+  return next;
 }
 
 export function suggestedPodium(t: Tournament): FinanceResult {

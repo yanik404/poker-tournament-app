@@ -1,30 +1,63 @@
 import { useEffect, useRef } from 'react';
-import { chipChanges, tableState } from '../logic/table';
+import { exchangePlan } from '../logic/exchange';
+import { DENOMINATIONS, stackValue } from '../logic/chips';
+import type { ChipStack } from '../types/tournament';
+import { tableState } from '../logic/table';
 import { useWakeLock } from '../hooks/useWakeLock';
 import type { Tournament } from '../types/tournament';
 
-export function ChipGuide({ t }: { t: Tournament }) {
-  const changes = chipChanges(t);
+function quantities(stack: ChipStack) {
+  return DENOMINATIONS.filter((d) => stack[d] > 0)
+    .map((d) => stack[d] + ' × ' + d)
+    .join(' + ');
+}
+export function ChipGuide({ t, onSkip }: { t: Tournament; onSkip?: (index: number) => void }) {
+  const changes = exchangePlan(t);
   if (!changes.length) return null;
   return (
-    <div className="chip-guide">
+    <section className="exchange">
       <h3>Chipwechsel</h3>
+      <p className="hint">
+        Mengen für den ganzen Tisch. Jeder Wechsel berücksichtigt den Koffer und die vorherigen Wechsel. Pro
+        Person nur wertgleich tauschen. Restchips behalten.
+      </p>
       {changes.map((c) => (
-        <div key={c.index}>
-          <b>Ab Level {c.level}</b>
-          <span>
-            {c.chips.map((chip) => c.target / chip + ' × ' + chip).join(' oder ')} → 1 × {c.target}
-          </span>
+        <div key={c.index} className={'exchange-step' + (c.skipped ? ' skipped' : '')}>
+          <b>
+            Ab Level {c.level}
+            {c.skipped ? ' · ausgelassen' : ''}
+          </b>
+          {stackValue(c.give) > 0 ? (
+            <>
+              <div>
+                <small>Einsammeln</small>
+                {quantities(c.take)}
+              </div>
+              <div>
+                <small>Ausgeben</small>
+                {quantities(c.give)}
+              </div>
+              {stackValue(c.rest) > 0 && <p>Rest am Tisch · {quantities(c.rest)}</p>}
+            </>
+          ) : (
+            <p>Kein wertgleicher Wechsel möglich. Chips behalten.</p>
+          )}
+          {onSkip && (
+            <button
+              type="button"
+              className="table-action"
+              aria-pressed={c.skipped}
+              aria-label={'Wechsel ab Level ' + c.level + (c.skipped ? ' einplanen' : ' auslassen')}
+              onClick={() => onSkip(c.index)}
+            >
+              {c.skipped ? 'Wieder einplanen' : 'Wechsel auslassen'}
+            </button>
+          )}
         </div>
       ))}
-      <p className="hint">
-        Diese kleinen Chips braucht ihr für die restlichen Blinds nicht mehr. Nur wertgleich und nach Vorrat
-        tauschen. Restchips behalten.
-      </p>
-    </div>
+    </section>
   );
 }
-
 export function TableDraw({ t, onDraw }: { t: Tournament; onDraw: () => void }) {
   return (
     <section className="panel">
@@ -52,9 +85,11 @@ export function TableDraw({ t, onDraw }: { t: Tournament; onDraw: () => void }) 
 export function LiveTable({
   t,
   onOut,
+  onSkip,
   active,
 }: {
   t: Tournament;
+  onSkip: (index: number) => void;
   onOut: (id: string) => void;
   active: boolean;
 }) {
@@ -65,9 +100,9 @@ export function LiveTable({
   }, [active]);
   const { out, seated, remaining, average } = tableState(t);
   const current = t.currentLevel;
-  const change = chipChanges(t).find(
-    (c) => c.index === current || (t.levels[current].isBreak && c.index === current + 1),
-  );
+  const change = exchangePlan(t)
+    .filter((c) => !c.skipped && stackValue(c.give) > 0)
+    .find((c) => c.index === current || (t.levels[current].isBreak && c.index === current + 1));
   return (
     <>
       <button
@@ -81,7 +116,11 @@ export function LiveTable({
         </span>
         {change && (
           <small>
-            Chipwechsel · {change.chips.map((v) => v + 'er').join(', ')} ab Level {change.level}
+            Chipwechsel ·{' '}
+            {DENOMINATIONS.filter((d) => change.take[d])
+              .map((d) => d + 'er')
+              .join(', ')}{' '}
+            ab Level {change.level}
           </small>
         )}
       </button>
@@ -135,7 +174,7 @@ export function LiveTable({
           Wenn nur noch eine Person spielt, wird die Platzierung beim Beenden vorgeschlagen. Du kannst sie
           vor dem Speichern anpassen.
         </p>
-        <ChipGuide t={t} />
+        <ChipGuide t={t} onSkip={onSkip} />
       </dialog>
     </>
   );

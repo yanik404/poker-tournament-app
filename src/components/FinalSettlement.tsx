@@ -1,3 +1,4 @@
+import { useRef, type MouseEvent } from 'react';
 import { money } from '../logic/finances';
 import { paymentPlan, party, roundSummary, settlementText } from '../logic/paymentStatus';
 import { Share } from './Share';
@@ -7,7 +8,6 @@ export function FinalSettlement({
   onNewTournament,
   onPaid,
   ranking,
-
   onEdit,
 }: {
   tournament: Tournament;
@@ -17,6 +17,25 @@ export function FinalSettlement({
 
   onEdit: (index: number) => void;
 }) {
+  // Rows move as they are paid. Suppress a second physical tap on the same
+  // spot before it reaches the next row. A label can forward a second click to its checkbox.
+  // Count each pointer press once and leave keyboard activation alone.
+  const pointer = useRef(false);
+  const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
+  function preventRepeat(e: MouseEvent<HTMLElement>) {
+    if (!e.detail || !pointer.current) return;
+    pointer.current = false;
+    const tap = lastTap.current;
+    const now = performance.now();
+    if (tap && now - tap.at < 500 && Math.hypot(tap.x - e.clientX, tap.y - e.clientY) < 28) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    lastTap.current = (e.target as Element).closest('.transfer-list label')
+      ? { x: e.clientX, y: e.clientY, at: now }
+      : null;
+  }
   const plan = paymentPlan(t);
   const { balances, balanced, cashRounds, directRounds, total, open, paid, adjusted } = plan;
   const text = settlementText(t, plan);
@@ -25,7 +44,7 @@ export function FinalSettlement({
   const checklist = (items: Payment[], done = false) => (
     <ol className="transfer-list">
       {items.map((x, i) => (
-        <li key={i}>
+        <li key={JSON.stringify([x.from, x.to, x.amount, i])}>
           <label>
             <input
               type="checkbox"
@@ -47,7 +66,13 @@ export function FinalSettlement({
   const list = (numbers: number[]) =>
     numbers.length ? (numbers.length > 1 ? 'Runden ' : 'Runde ') + numbers.join(', ') : '';
   return (
-    <main className="screen results">
+    <main
+      className="screen results"
+      onPointerDownCapture={() => {
+        pointer.current = true;
+      }}
+      onClickCapture={preventRepeat}
+    >
       <h1>Turnier abgeschlossen</h1>
       {!balanced ? (
         <p className="validation">Einsätze und Gewinne stimmen nicht überein. Bitte die Runden prüfen.</p>
