@@ -53,12 +53,15 @@ Der übliche Einstieg ist 10/20. Sehr lange Pläne nutzen mehr Zwischenstufen. B
 
 Die optionale Pause beginnt nach 60 Spielminuten und zählt zur Gesamtdauer. Sie belegt keine Levelnummer. Bei einer Stunde entfällt die Pause. Angefangene letzte Levels nutzen die Restzeit. Die Uhr berücksichtigt auch mehrere verpasste Levels. Ton und Vibration können im Hintergrund vom Gerät blockiert werden. Nach dem erneuten Öffnen einmal tippen.
 
-Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bruchteilen entscheidet die Reihenfolge der Plätze bzw. der Teammitglieder. Mit „Nächste Runde“ bleiben die Salden und Spieler erhalten. Der Zahlungsvorschlag gilt für alle Runden dieses Turniers zusammen.
+Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bruchteilen entscheidet die Reihenfolge der Plätze bzw. der Teammitglieder. Mit „Nächste Runde“ bleiben die Salden und Spieler erhalten. Die Kasse und offene Einsätze werden getrennt abgerechnet.
 
 ## Spielstände und Auszahlung
 
+- Eine laufende Folgerunde lässt sich mit „Runde abbrechen & abrechnen“ auf der Uhr oder bei der Ergebniseingabe verwerfen. Nur gespeicherte Runden zählen. Bereits kassierte Einsätze der abgebrochenen Runde bitte zurückgeben.
+- Die Anzeige zählt ganze Sekunden. Beim Pausieren und Fortsetzen bleibt die Restzeit auf Millisekunden genau erhalten.
+
 - Am Ende der Spielzeit wiederholt „Letztes Level wiederholen“ die letzte Stufe mit denselben Blinds und derselben Länge.
-- Namen und noch offene Ergebnisse bleiben beim Neuladen im Browserprofil gespeichert. Nach dem Zurücksetzen oder dem Wechsel auf die Startseite kann das letzte Turnier wiederhergestellt werden. Ein gelöschter Browserspeicher lässt sich damit nicht wiederherstellen.
+- Namen und noch offene Ergebnisse bleiben beim Neuladen im Browserprofil gespeichert. Auch nach dem Erstellen eines neuen Plans bleiben frühere Turniere über die Startseite und den neuen Plan erreichbar. Nach mehreren Neustarts stehen ältere Sicherungen unter „Weitere Spielstände“. Das Archiv liegt im lokalen Browserspeicher. Ein gelöschter Browserspeicher lässt sich damit nicht wiederherstellen.
 - Wenn der Browser Web Locks unterstützt, bedient nur ein Fenster die Uhr. Andere Fenster zeigen den Stand an. „Hier übernehmen“ wechselt die Steuerung. Ohne Web Locks prüft die App vor dem Speichern, ob sich der Stand inzwischen verändert hat.
 - Bei der Übernahme älterer Spielstände fragt die App nach, bevor sie alte Beträge zusätzlich berücksichtigt. Laufende Uhren behalten ihren bisherigen Plan. Frühere Runden ohne gespeicherte Einzelergebnisse lassen sich nicht nachträglich bearbeiten.
 - Bei „Am Ende verrechnen“ bleiben alle Einsätze bis zur Schlussabrechnung offen. Bei „Einsätze in der Kasse“ zahlt die Kasse am Schluss die gesamten Gewinne aus. Die gewählte Variante gilt für alle Runden zusammen. Schon ausgeführte Zahlungen werden nicht erfasst.

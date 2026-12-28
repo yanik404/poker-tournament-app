@@ -1,3 +1,5 @@
+import { archiveCurrent, restoreBackup, backups, hasResults, finishWithoutBooking } from './logic/sessions';
+import { Backups } from './components/Backups';
 import { useCallback, useEffect, useState } from 'react';
 import { SetupForm } from './components/SetupForm';
 import { TournamentPlan } from './components/TournamentPlan';
@@ -114,6 +116,8 @@ export default function App() {
       levels,
       currentLevel: 0,
       remainingSeconds: levels[0].durationSeconds,
+      remainingMs: undefined,
+      elapsedMs: undefined,
       elapsedSeconds: 0,
       running: false,
       endsAt: undefined,
@@ -141,17 +145,25 @@ export default function App() {
       };
     });
   }
-  const reset = () =>
-    commit((s) => ({
-      ...s,
-      previous: s.tournament ? pauseClock(s.tournament, Date.now()) : undefined,
-      setup: undefined,
-      tournament: null,
-    }));
-  const restore = () =>
-    commit((s) =>
-      s.previous ? { ...s, tournament: s.previous, previous: undefined, setup: undefined } : s,
-    );
+  const reset = () => commit((s) => archiveCurrent(s, Date.now()));
+  const restore = (index: number) => {
+    if (tournament && !window.confirm('Den neuen Plan verwerfen und den Spielstand laden?')) return;
+    commit((s) => restoreBackup(s, index));
+  };
+  const backupMenu = <Backups items={backups(session)} onRestore={restore} />;
+  const cancel =
+    tournament && hasResults(tournament) && !tournament.result && tournament.editing === undefined
+      ? () => {
+          if (
+            window.confirm(
+              'Diese Runde ohne Buchung abbrechen? Nur die bisherigen Ergebnisse werden abgerechnet.' +
+                (tournament.cash ? ' Bereits kassierte Einsätze dieser Runde bitte zurückgeben.' : '') +
+                '',
+            )
+          )
+            update((t) => finishWithoutBooking(t, Date.now()));
+        }
+      : undefined;
   const toggle = () => {
     const now = Date.now();
     if (soundEnabled && !tournament?.running) void unlockAudio();
@@ -159,8 +171,15 @@ export default function App() {
   };
   const nextRound = () =>
     update((t) => ({ ...t, ...schedule(t.settings), page: 'plan', result: undefined, draft: undefined }));
-  const edit = (editing: number) => update((t) => ({ ...t, editing, draft: t.rounds![editing].result }));
-  const mode = (cash: boolean) => update((t) => ({ ...t, cash }));
+  const edit = (editing: number) =>
+    update((t) => ({
+      ...t,
+      editing,
+      draft: t.rounds![editing].result,
+      draftCash: t.rounds![editing].cash,
+    }));
+  const mode = (cash: boolean) =>
+    update((t) => (t.editing === undefined ? { ...t, cash } : { ...t, draftCash: cash }));
   function screen() {
     if (!tournament || tournament.page === 'setup')
       return (
@@ -168,7 +187,7 @@ export default function App() {
           draft={session.setup}
           onChange={(setup) => commit((s) => ({ ...s, setup }))}
           onCreate={create}
-          onRestore={!tournament && session.previous ? restore : undefined}
+          backups={backupMenu}
         />
       );
     if (tournament.pendingBalances && tournament.page !== 'clock')
@@ -181,6 +200,7 @@ export default function App() {
     if (tournament.page === 'plan')
       return (
         <TournamentPlan
+          backups={!hasResults(tournament) ? backupMenu : null}
           tournament={tournament}
           onMode={mode}
           onChange={(finance, teams, inputs) =>
@@ -188,18 +208,20 @@ export default function App() {
           }
           onStart={toggle}
           onBack={() =>
-            update((t) => ({ ...t, page: t.rounds?.length || t.legacyBalances ? 'final' : 'setup' }))
+            update((t) => (hasResults(t) ? finishWithoutBooking(t, Date.now()) : { ...t, page: 'setup' }))
           }
         />
       );
     if (tournament.page === 'results' || tournament.editing !== undefined)
       return (
         <Results
+          onCancel={cancel}
+          onMode={mode}
           tournament={editingView(tournament)}
           onBack={() =>
             update((t) =>
               t.editing !== undefined
-                ? { ...t, editing: undefined, draft: undefined }
+                ? { ...t, editing: undefined, draft: undefined, draftCash: undefined }
                 : { ...t, page: 'clock' },
             )
           }
@@ -211,11 +233,10 @@ export default function App() {
         />
       );
     if (tournament.page === 'final')
-      return (
-        <FinalSettlement tournament={tournament} onMode={mode} onEdit={edit} onNewTournament={reset} />
-      );
+      return <FinalSettlement tournament={tournament} onEdit={edit} onNewTournament={reset} />;
     return (
       <TournamentClock
+        onCancel={cancel}
         tournament={tournament}
         onToggle={toggle}
         onPrevious={() => update((t) => changeLevel(t, -1, Date.now()))}

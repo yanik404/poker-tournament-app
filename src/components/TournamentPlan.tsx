@@ -1,3 +1,4 @@
+import { hasResults } from '../logic/sessions';
 import { CHIP_COLOURS, CHIP_STOCK, DENOMINATIONS, stackValue, totalUsage } from '../logic/chips';
 import {
   cents,
@@ -18,12 +19,14 @@ export function TournamentPlan({
   onStart,
   onMode,
   onBack,
+  backups,
 }: {
   tournament: Tournament;
   onChange: (finance: FinanceSettings, teams: Team[], inputs?: Record<string, string>) => void;
   onStart: () => void;
   onMode: (cash: boolean) => void;
   onBack: () => void;
+  backups?: React.ReactNode;
 }) {
   const { players, settings, finance, teams, stack, levels } = tournament;
   const use = totalUsage(stack, settings.players);
@@ -59,13 +62,14 @@ export function TournamentPlan({
     valid('buyIn', finance.buyIn, 999999) && (!teams.length || valid('teamPot', finance.teamPot, 999999));
   const minutes = levels[0].durationSeconds / 60;
   const depth = stackValue(stack) / levels[0].bigBlind;
-  const continuing = Object.keys(tournament.balances ?? {}).length > 0;
+  const continuing = hasResults(tournament);
   return (
     <main className="screen plan">
       <button className="back" onClick={onBack}>
         {continuing ? 'Turnier abschliessen' : '‹ Zurück'}
       </button>
       <h1>Dein Turnier</h1>
+      {backups}
       <section className="panel">
         <h2>Startstack pro Spieler</h2>
         <div className="stack-value">

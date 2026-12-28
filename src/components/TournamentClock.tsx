@@ -35,6 +35,7 @@ export function TournamentClock({
   onSoundToggle,
   onReset,
   onEndRound,
+  onCancel,
 }: {
   tournament: Tournament;
   onExtend: () => void;
@@ -45,6 +46,7 @@ export function TournamentClock({
   onSoundToggle: () => void;
   onReset: () => void;
   onEndRound: () => void;
+  onCancel?: () => void;
 }) {
   const level = tournament.levels[tournament.currentLevel];
   const next = tournament.levels[tournament.currentLevel + 1];
@@ -114,6 +116,11 @@ export function TournamentClock({
           Nächstes ›
         </button>
       </footer>
+      {onCancel && (
+        <button className="back cancel-round" onClick={onCancel}>
+          Runde abbrechen & abrechnen
+        </button>
+      )}
     </main>
   );
 }

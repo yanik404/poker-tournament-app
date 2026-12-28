@@ -27,7 +27,7 @@ export function validResult(t: Tournament, result: FinanceResult) {
 }
 export function editingView(t: Tournament): Tournament {
   const round = t.editing === undefined ? undefined : t.rounds?.[t.editing];
-  return round ? { ...t, ...round, result: undefined } : t;
+  return round ? { ...t, ...round, cash: t.draftCash ?? round.cash ?? t.cash, result: undefined } : t;
 }
 export function recordRound(t: Tournament, result: FinanceResult): Tournament {
   const correction = t.editing !== undefined;
@@ -45,7 +45,7 @@ export function recordRound(t: Tournament, result: FinanceResult): Tournament {
       (cents(t.balances?.[p.id] ?? 0) - cents(undo[p.id] ?? 0) + cents(changes[p.id])) / 100,
     ]),
   );
-  rounds[index] = { finance: view.finance, teams: view.teams, result };
+  rounds[index] = { finance: view.finance, teams: view.teams, result, cash: !!view.cash };
   const current = !correction || (t.result && index === rounds.length - 1);
   return {
     ...t,
@@ -55,6 +55,8 @@ export function recordRound(t: Tournament, result: FinanceResult): Tournament {
     page: correction ? t.page : 'results',
     editing: undefined,
     draft: undefined,
+    draftCash: undefined,
+    cash: current ? !!view.cash : t.cash,
   };
 }
 

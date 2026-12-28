@@ -5,12 +5,12 @@ export function SetupForm({
   draft,
   onChange,
   onCreate,
-  onRestore,
+  backups,
 }: {
   draft?: SetupDraft;
   onChange: (draft: SetupDraft) => void;
   onCreate: (settings: Settings, players: Player[]) => void;
-  onRestore?: () => void;
+  backups?: React.ReactNode;
 }) {
   const settings = draft?.settings ?? { players: 6, totalMinutes: 180, levelMinutes: 15, breakMinutes: 5 };
   const { players, breakMinutes } = settings;
@@ -37,11 +37,7 @@ export function SetupForm({
         <h1>Poker Tournament</h1>
         <p>Private Texas Hold’em Turniere</p>
       </div>
-      {onRestore && (
-        <button className="back" onClick={onRestore}>
-          Letztes Turnier wiederherstellen
-        </button>
-      )}
+      {backups}
       <section className="panel">
         <Stepper label="Spieler" value={players} onChange={setPlayers} min={2} max={25} />
         <Stepper label="Spieldauer" value={hours} onChange={setHours} min={1} max={8} suffix=" Std." />

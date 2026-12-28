@@ -35,6 +35,7 @@ export interface FinanceResult {
 }
 export type Page = 'setup' | 'plan' | 'clock' | 'results' | 'final';
 export interface Round {
+  cash?: boolean;
   finance: FinanceSettings;
   teams: Team[];
   result: FinanceResult;
@@ -47,10 +48,15 @@ export interface Session {
   tournament: Tournament | null;
   setup?: SetupDraft;
   previous?: Tournament;
+  archive?: Tournament[];
   history?: Record<string, number>;
 }
 export interface Tournament {
   rounds?: Round[];
+  archivedAt?: number;
+  draftCash?: boolean;
+  remainingMs?: number;
+  elapsedMs?: number;
   cash?: boolean;
   pendingBalances?: Record<string, number>;
   draft?: FinanceResult;

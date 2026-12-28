@@ -69,16 +69,26 @@ export function migrate(saved: Tournament): Tournament {
     rounds: saved.result ? [{ result: saved.result, finance, teams }] : [],
   };
 }
+// v7 stored a single mode per tournament. Freeze that mode on each
+// historical round before the user can change the next round's settings.
+function upgrade(t: Tournament) {
+  check(t);
+  for (const round of t.rounds ?? []) round.cash ??= !!t.cash;
+}
+
 export function readSession(raw: string | null): Session {
   if (raw !== null) {
     const session = JSON.parse(raw) as Session;
     if (!session || !('tournament' in session)) throw new Error('Spielstand fehlt');
-    if (session.tournament) check(session.tournament);
+    if (session.tournament) upgrade(session.tournament);
+    if (session.previous) upgrade(session.previous);
+    for (const backup of session.archive ?? []) upgrade(backup);
     return session;
   }
   const old = localStorage.getItem(OLD);
   if (!old) return { tournament: null };
   const tournament = migrate(JSON.parse(old));
+  upgrade(tournament);
   return {
     tournament,
     setup: { settings: tournament.settings, names: tournament.players.map((p) => p.name) },

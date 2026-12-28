@@ -1,3 +1,4 @@
+import { PaymentMode } from './PaymentMode';
 import { validResult, roundBalances } from '../logic/ledger';
 import { mainPrizes, money, payoutByPlayer, playerContribution } from '../logic/finances';
 
@@ -11,6 +12,8 @@ export function Results({
   onSaved,
   onNextRound,
   onFinish,
+  onCancel,
+  onMode,
 }: {
   tournament: Tournament;
   onBack: () => void;
@@ -19,6 +22,8 @@ export function Results({
   onSaved: (result: FinanceResult) => void;
   onNextRound: () => void;
   onFinish: () => void;
+  onCancel?: () => void;
+  onMode: (cash: boolean) => void;
 }) {
   const editing = t.editing !== undefined;
   const saved = !!t.result;
@@ -46,6 +51,11 @@ export function Results({
             ? 'Runde gespeichert'
             : 'Runde beenden'}
       </h1>
+      {editing && (
+        <section className="panel">
+          <PaymentMode tournament={t} onMode={onMode} />
+        </section>
+      )}
       {prizes.some(Boolean) && (
         <section className="panel">
           <h2>Hauptpot · Platzierungen</h2>
@@ -107,8 +117,8 @@ export function Results({
       <section className="panel">
         <p className="hint">
           {t.cash
-            ? 'Die Kasse zahlt erst beim Turnierabschluss aus.'
-            : 'Die Einsätze werden erst beim Turnierabschluss verrechnet.'}
+            ? 'Die Kasse zahlt den Gewinn dieser Runde beim Turnierabschluss aus.'
+            : 'Die Einsätze dieser Runde werden beim Turnierabschluss verrechnet.'}
         </p>
         <h2>{saved ? 'Turniersaldo nach dieser Runde' : 'Diese Runde'}</h2>
         <div className="settlement-list">
@@ -148,6 +158,11 @@ export function Results({
             Turnier abschliessen
           </button>
         </div>
+      )}
+      {!saved && !editing && onCancel && (
+        <button className="back cancel-round" onClick={onCancel}>
+          Runde abbrechen & abrechnen
+        </button>
       )}
     </main>
   );
