@@ -1,7 +1,15 @@
+import { exchangePlan } from '../logic/exchange';
 import { ChipGuide, TableDraw } from './Table';
 import { shuffled } from '../logic/table';
 import { hasResults } from '../logic/sessions';
-import { CHIP_COLOURS, CHIP_STOCK, DENOMINATIONS, stackValue, totalUsage } from '../logic/chips';
+import {
+  blindPieces,
+  CHIP_COLOURS,
+  CHIP_STOCK,
+  DENOMINATIONS,
+  stackValue,
+  totalUsage,
+} from '../logic/chips';
 import {
   cents,
   createBalancedTeams,
@@ -35,6 +43,9 @@ export function TournamentPlan({
   const { players, settings, finance, teams, stack, levels } = tournament;
   const use = totalUsage(stack, settings.players);
   const chips = DENOMINATIONS.filter((d) => stack[d] > 0);
+  const changes = exchangePlan(tournament);
+  const stockAt = (index: number) =>
+    changes.reduce((stock, c) => (c.index <= index ? c.after : stock), use);
   const headsUp = players.length === 2;
   const places = headsUp ? ([0, 1] as const) : ([0, 1, 2] as const);
   const prizes =
@@ -292,12 +303,18 @@ export function TournamentPlan({
             Sehr schneller Start. Für mehr Spielraum kürzere Levels oder eine längere Spieldauer wählen.
           </p>
         )}
+        <p className="hint">
+          So könnt ihr beide Blinds mit den Chips am Tisch legen. SB ist der Small Blind, BB der Big Blind.
+        </p>
         <ol className="levels">
           {levels.map((level, index) => (
             <li key={level.id} className={level.isBreak ? 'break' : ''}>
               <span>{level.isBreak ? 'Nach 60 Min.' : 'Level ' + levelNumber(levels, index)}</span>
               <b>{level.isBreak ? 'Pause' : level.smallBlind + ' / ' + level.bigBlind}</b>
               <small>{Math.round(level.durationSeconds / 60)} Min.</small>
+              {!level.isBreak && (
+                <small className="level-chips">{blindPieces(level, stockAt(index))}</small>
+              )}
             </li>
           ))}
         </ol>

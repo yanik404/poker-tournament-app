@@ -1,7 +1,7 @@
 import { exchangePlan } from './exchange';
 import { chipChanges } from './table';
 import { it, expect } from 'vitest';
-import { calculateStartingStack, stackValue, isWithinStock, DENOMINATIONS } from './chips';
+import { blindPieces, calculateStartingStack, stackValue, isWithinStock, DENOMINATIONS } from './chips';
 import { buildBlindStructure, levelNumber } from './blinds';
 
 for (let players = 2; players <= 25; players++) {
@@ -92,6 +92,7 @@ for (let players = 2; players <= 25; players++) {
             expect((value * players) / (2 * end), label).toBeLessThanOrEqual(12);
             for (const [i, l] of play.entries()) {
               const prev = play[i - 1]?.bigBlind;
+              if (!blindPieces(l, stack).startsWith('SB ') && !i) throw Error(label + ' invalid opening');
               if (
                 l.smallBlind * 2 !== l.bigBlind ||
                 l.smallBlind < 25 ||

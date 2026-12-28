@@ -1,4 +1,4 @@
-import type { ChipStack, Denomination } from '../types/tournament';
+import type { ChipStack, Denomination, Level } from '../types/tournament';
 
 export const CHIP_STOCK: ChipStack = { 5: 100, 25: 100, 50: 100, 100: 100, 500: 50, 1000: 50 };
 export const DENOMINATIONS: Denomination[] = [5, 25, 50, 100, 500, 1000];
@@ -114,4 +114,23 @@ export function totalUsage(stack: ChipStack, players: number): ChipStack {
 
 export function isWithinStock(stack: ChipStack, players: number): boolean {
   return DENOMINATIONS.every((chip) => stack[chip] * players <= CHIP_STOCK[chip]);
+}
+
+// Reserve the big blind first, so both examples can be posted at the same time.
+export function blindPieces(level: Level, stock: ChipStack) {
+  if (level.isBreak) return '';
+  const remaining = { ...stock };
+  function pieces(amount: number) {
+    const parts: string[] = [];
+    for (const d of [...DENOMINATIONS].reverse()) {
+      const count = Math.min(remaining[d], Math.floor(amount / d));
+      if (count) parts.push(count + ' × ' + d);
+      remaining[d] -= count;
+      amount -= count * d;
+    }
+    return amount ? '' : parts.join(' + ');
+  }
+  const big = pieces(level.bigBlind),
+    small = pieces(level.smallBlind);
+  return small && big ? 'SB ' + small + ' · BB ' + big : 'Chipbestand prüfen';
 }

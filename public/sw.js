@@ -1,5 +1,5 @@
 const prefix = 'poker-tournament-';
-const cacheName = prefix + 'v12-blinds';
+const cacheName = prefix + 'v13-chip-plan';
 const base = new URL(self.registration.scope).pathname;
 
 async function installApp() {
@@ -39,18 +39,26 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(cacheName);
+      // Older versions served the previous plan even on a manual refresh.
+      if (event.request.mode === 'navigate') {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3500);
+        try {
+          const page = await fetch(event.request, { cache: 'no-store', signal: controller.signal });
+          if (page.ok) return page;
+        } catch {
+          // Keep the installed app playable offline.
+        } finally {
+          clearTimeout(timeout);
+        }
+        return (await cache.match(base, { ignoreVary: true })) ?? Response.error();
+      }
       // Vite varies module responses by Origin. All precached files are static and same-origin.
       const cached = await cache.match(event.request, {
         ignoreVary: true,
-        ignoreSearch: event.request.mode === 'navigate',
       });
       if (cached) return cached;
-      try {
-        return await fetch(event.request);
-      } catch (error) {
-        if (event.request.mode === 'navigate') return cache.match(base);
-        throw error;
-      }
+      return fetch(event.request);
     })(),
   );
 });

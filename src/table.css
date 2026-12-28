@@ -290,3 +290,10 @@
   font-weight: 600;
   text-align: center;
 }
+
+.levels li .level-chips {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
