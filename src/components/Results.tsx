@@ -1,7 +1,8 @@
+import { BalanceInfo } from './BalanceInfo';
 import { suggestedPodium } from '../logic/table';
 import { PaymentMode } from './PaymentMode';
 import { validResult, roundBalances } from '../logic/ledger';
-import { mainPrizes, money, payoutByPlayer, playerContribution } from '../logic/finances';
+import { mainPrizes } from '../logic/finances';
 
 import type { FinanceResult, Tournament } from '../types/tournament';
 
@@ -31,7 +32,7 @@ export function Results({
   const result: FinanceResult = t.draft ?? t.result ?? suggestedPodium(t);
   const { podium, winningTeamId = '' } = result;
   const prizes = mainPrizes(t.players, t.finance);
-  const payouts = payoutByPlayer(t.players, t.teams, t.finance, result);
+
   const members = t.teams
     .find((team) => team.id === winningTeamId)
     ?.memberIds.map((id) => t.players.find((p) => p.id === id)?.name);
@@ -158,13 +159,13 @@ export function Results({
             return (
               <div key={p.id}>
                 <b>{p.name}</b>
-                <span>
-                  Einsatz {money(playerContribution(p, t.teams, t.finance))} · Gewinn {money(payouts[p.id])}
-                </span>
-                <strong className={amount >= 0 ? 'positive' : 'negative'}>
-                  {amount >= 0 ? '+' : ''}
-                  {money(amount)}
-                </strong>
+                <BalanceInfo
+                  name={p.name}
+                  amount={amount}
+                  t={t}
+                  id={p.id}
+                  preview={saved ? undefined : result}
+                />
               </div>
             );
           })}

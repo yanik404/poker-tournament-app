@@ -1,0 +1,185 @@
+.settlement-list > div:has(.balance-amount) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-block: 7px;
+}
+.settlement-list > div > b,
+.balance-dialog h2,
+.ranking li b {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.balance-amount {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.balance-amount .info-button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -9px;
+  padding: 0;
+  color: var(--gold);
+  background: transparent;
+}
+.info-button:is(:hover, :focus-visible) {
+  background: #e7c98516;
+  outline: 1px solid #e7c98550;
+}
+dialog.balance-dialog {
+  padding: 0;
+  border-color: #d4bb7754;
+}
+.balance-dialog > div {
+  padding: 0 20px 18px;
+}
+.balance-dialog .table-heading {
+  padding-block: 9px;
+  gap: 4px;
+}
+.balance-dialog .table-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  flex: 1;
+}
+.balance-dialog .back {
+  padding: 0 4px;
+  min-height: 44px;
+}
+.balance-top,
+.receipt-total,
+.calc-line,
+.balance-dialog summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.balance-top {
+  margin: 18px 0 10px;
+  align-items: center;
+}
+.balance-top strong {
+  font-size: 23px;
+  letter-spacing: -0.5px;
+}
+.balance-top b,
+.balance-dialog h3 {
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 0.4px;
+}
+.balance-dialog h3 {
+  margin: 19px 0 9px;
+}
+.balance-sums {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+}
+.balance-sums .calc-line {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.receipt {
+  display: grid;
+  gap: 13px;
+  background: #071611a6;
+  padding: 15px;
+  border-radius: 14px;
+}
+.calc-line > div {
+  min-width: min(110px, 100%);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.receipt small {
+  display: block;
+  color: #b1c4ba;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.calc-line small {
+  margin-top: 3px;
+}
+.receipt-total {
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+.balance-dialog details {
+  border-top: 1px solid var(--line);
+}
+.balance-dialog details .receipt {
+  margin-bottom: 10px;
+}
+.balance-dialog summary {
+  align-items: center;
+  cursor: pointer;
+  min-height: 46px;
+  list-style: none;
+}
+.balance-dialog summary::-webkit-details-marker {
+  display: none;
+}
+.balance-dialog summary::before {
+  content: '›';
+  font-size: 21px;
+  color: var(--gold);
+}
+.balance-dialog details[open] summary::before {
+  transform: rotate(90deg);
+}
+.balance-dialog summary b {
+  margin-left: auto;
+}
+.balance-dialog .hint {
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+@media (max-width: 360px) {
+  .balance-dialog > div {
+    padding-inline: 13px;
+  }
+  .receipt {
+    padding: 11px;
+  }
+  .balance-amount {
+    font-size: 14px;
+  }
+}
+
+.balance-dialog details.earlier {
+  border: 0;
+}
+.earlier > summary {
+  font-size: 14px;
+  color: var(--gold);
+}
+.balance-dialog .earlier > summary::before {
+  font-size: 20px;
+}
+.balance-dialog .earlier h3 {
+  margin-top: 0;
+}
+@media (max-height: 750px) {
+  .balance-dialog .receipt {
+    gap: 10px;
+    padding: 12px;
+  }
+  .balance-dialog .balance-top {
+    margin-block: 10px 4px;
+  }
+  .balance-dialog h3 {
+    margin: 12px 0 7px;
+  }
+}

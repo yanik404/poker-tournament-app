@@ -80,6 +80,16 @@ function upgrade(t: Tournament, report: (s: string) => void) {
     Object.assign(t, schedule(t.settings), { exchanges: undefined, skippedExchanges: undefined });
   }
   for (const round of t.rounds ?? []) round.cash ??= !!t.cash;
+  // The saved results screen must use the same snapshot as the balance ledger.
+  // Leave a new unfinished round and any in-progress correction alone.
+  const last = t.rounds?.[t.rounds.length - 1];
+  if (t.page === 'results' && t.result && last) {
+    t.finance = last.finance;
+    t.teams = last.teams;
+    t.cash = last.cash;
+    t.result = last.result;
+    if (t.editing === undefined) t.draft = undefined;
+  }
 }
 
 export function readSession(raw: string | null, report: (s: string) => void = () => {}): Session {

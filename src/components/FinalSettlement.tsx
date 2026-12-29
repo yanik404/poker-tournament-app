@@ -1,3 +1,4 @@
+import { BalanceInfo } from './BalanceInfo';
 import { useRef, type MouseEvent } from 'react';
 import { money } from '../logic/finances';
 import { paymentPlan, party, roundSummary, settlementText } from '../logic/paymentStatus';
@@ -85,11 +86,11 @@ export function FinalSettlement({
         <>
           {adjusted && (
             <section className="panel">
-              <h2>Nach der Korrektur</h2>
+              <h2>Aktueller Zahlungsstand</h2>
               <p className="hint">
                 Bereits gezahlte Beträge sind abgezogen. Auch Rückzahlungen sind hier berücksichtigt.
               </p>
-              {!!open.length && checklist(open)}
+              {open.length ? checklist(open) : <p className="hint">Keine Zahlung mehr offen.</p>}
             </section>
           )}
           {!adjusted && !!cashRounds.length && (
@@ -138,10 +139,7 @@ export function FinalSettlement({
           {balances.map((p) => (
             <div key={p.id}>
               <b>{p.name}</b>
-              <strong className={p.amount >= 0 ? 'positive' : 'negative'}>
-                {p.amount >= 0 ? '+' : ''}
-                {money(p.amount)}
-              </strong>
+              <BalanceInfo name={p.name} amount={p.amount} t={t} id={p.id} />
             </div>
           ))}
         </div>

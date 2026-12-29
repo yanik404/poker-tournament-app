@@ -4,6 +4,8 @@ Eine schlanke, installierbare PWA für private Texas-Hold’em-Turniere. Sie ber
 
 ## Funktionen
 
+- Das Info-Symbol am Saldo zeigt den Rechenweg in CHF. Tippe auf „Saldo vorher“, um frühere Runden mit der jeweiligen Teamaufteilung zu prüfen. Bei einer Korrektur reicht die Vorschau bis zur bearbeiteten Runde. In der Rangliste zählen die gespeicherten Runden aller Turniere unter demselben Namen. Zahlungen verändern den offenen Betrag, der Spielgewinn bleibt gleich.
+
 - Chip-Berechnung für den vorhandenen Bestand: 100× 25/50/100, 50× 500/1000. Die 5er bleiben bei neuen Turnieren im Koffer. Alle Spieler bekommen gleich viele Chips jeder Farbe. Die Startblinds lassen sich mit diesen Chips legen.
 - Blind-Struktur passend zu Startstack, Turnierdauer, Leveldauer und optionaler Pause nach 60 Minuten.
 - Grossformatige Uhr mit Start, Pause, Weiter, Level vor/zurück und einstellbarer Restzeit. „Unterbrechen“ sichert die pausierte Runde mit allen Spielern.

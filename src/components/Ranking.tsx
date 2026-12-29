@@ -1,3 +1,4 @@
+import { BalanceInfo } from './BalanceInfo';
 import { ranking } from '../logic/ranking';
 import { money } from '../logic/finances';
 import type { Session } from '../types/tournament';
@@ -18,7 +19,7 @@ export function Ranking({ session }: { session: Session }) {
               <b>
                 {i + 1}. {r.name}
               </b>
-              <strong className={r.net >= 0 ? 'positive' : 'negative'}>{money(r.net / 100)}</strong>
+              <BalanceInfo name={r.name} amount={r.net / 100} session={session} />
             </div>
             <small>
               {r.rounds} {r.rounds === 1 ? 'Runde' : 'Runden'} · {r.wins} {r.wins === 1 ? 'Sieg' : 'Siege'}
