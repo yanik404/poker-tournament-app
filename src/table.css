@@ -297,3 +297,64 @@
   font-size: 0.8rem;
   line-height: 1.45;
 }
+
+.round-dialog {
+  padding: 24px;
+}
+.round-dialog h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.round-dialog .hint,
+.roster {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.round-dialog .table-action,
+.round-dialog .primary {
+  margin-top: 14px;
+}
+.round-dialog .back {
+  margin-top: 12px;
+  width: 100%;
+}
+.round-options .team-list {
+  margin-bottom: 12px;
+}
+.time-editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.time-editor label {
+  font-size: 14px;
+  color: var(--muted);
+}
+.time-editor input {
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #071812;
+  color: var(--ink);
+  font-size: 30px;
+  text-align: center;
+  margin-top: 6px;
+}
+.time-editor button {
+  padding: 0 6px;
+}
+.clock .adjust-time {
+  min-height: 36px;
+  color: var(--gold);
+  background: transparent;
+  font-size: 14px;
+  margin-top: -6px;
+}
+.clock .countdown {
+  font-size: clamp(42px, 13vw, 70px);
+}
+.clock .elapsed {
+  margin-top: 2px;
+}

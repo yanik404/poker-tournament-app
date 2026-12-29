@@ -6,9 +6,9 @@ import { buildBlindStructure, levelNumber } from './blinds';
 
 for (let players = 2; players <= 25; players++) {
   it(
-    'plays all 72 schedules with ' + players + ' players',
+    'plays all 135 schedules with ' + players + ' players',
     () => {
-      for (let total = 60; total <= 480; total += 60) {
+      for (let total = 60; total <= 480; total += 30) {
         const stack = calculateStartingStack(players, total);
         const value = stackValue(stack);
         expect(stack[5]).toBe(0);

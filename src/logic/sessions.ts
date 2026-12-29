@@ -27,7 +27,7 @@ export function archiveCurrent(s: Session, now: number): Session {
   return {
     ...s,
     tournament: null,
-    setup: undefined,
+    setup: { settings: s.tournament.settings, names: s.tournament.players.map((p) => p.name) },
     previous: { ...pauseClock(s.tournament, now), archivedAt: now },
     archive: backups(s),
   };

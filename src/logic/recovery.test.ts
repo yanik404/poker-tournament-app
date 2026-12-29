@@ -106,7 +106,8 @@ it('repeats the last level only after expiry and preserves total elapsed time', 
   expect(t).toMatchObject({ running: true, endsAt: 901000, remainingSeconds: 900, elapsedSeconds: 3600 });
   expect(extendClock(t, 2000)).toBe(t);
   expect(advanceClock(t, 901000)).toMatchObject({
-    running: false,
+    running: true,
+    overtimeMs: 0,
     remainingSeconds: 0,
     elapsedSeconds: 4500,
   });

@@ -182,6 +182,10 @@ export function Results({
           <button className="back" onClick={onEdit}>
             Ergebnis korrigieren
           </button>
+          <p className="hint">
+            Alle Spieler und Salden bleiben erhalten. Für die nächste Runde kannst du die Zeit ändern.
+            Aktive Teams werden neu ausgelost.
+          </p>
           <button className="primary" onClick={onNextRound}>
             Nächste Runde
           </button>

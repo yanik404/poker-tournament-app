@@ -48,7 +48,9 @@ export function validateTournament(t: Tournament, report: (s: string) => void) {
   check(count(t.remainingSeconds) && count(t.elapsedSeconds) && (!t.running || Number.isFinite(t.endsAt)));
   check(
     (t.remainingMs === undefined || count(t.remainingMs)) &&
-      (t.elapsedMs === undefined || count(t.elapsedMs)),
+      (t.elapsedMs === undefined || count(t.elapsedMs)) &&
+      (t.overtimeMs === undefined ||
+        (count(t.overtimeMs) && !t.remainingSeconds && t.currentLevel === t.levels.length - 1)),
   );
   check(t.page === undefined || ['plan', 'setup', 'clock', 'results', 'final'].includes(t.page));
   if (t.cash !== undefined) check(typeof t.cash === 'boolean');

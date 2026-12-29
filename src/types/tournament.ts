@@ -74,6 +74,7 @@ export interface Tournament {
   draftCash?: boolean;
   remainingMs?: number;
   elapsedMs?: number;
+  overtimeMs?: number;
   cash?: boolean;
   pendingBalances?: Record<string, number>;
   draft?: FinanceResult;

@@ -4,6 +4,7 @@ export function useTournamentTimer(
   deadline: number | undefined,
   onTick: (now: number) => void,
   onEnd: () => void,
+  overtime: boolean,
 ) {
   const lastSignal = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -11,7 +12,7 @@ export function useTournamentTimer(
     const tick = () => {
       const now = Date.now();
       onTick(now);
-      if (now >= deadline && lastSignal.current !== deadline) {
+      if (!overtime && now >= deadline && lastSignal.current !== deadline) {
         lastSignal.current = deadline;
         onEnd();
       }
@@ -23,5 +24,5 @@ export function useTournamentTimer(
       clearInterval(id);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, [deadline, onTick, onEnd]);
+  }, [deadline, onTick, onEnd, overtime]);
 }

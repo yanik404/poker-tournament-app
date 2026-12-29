@@ -41,7 +41,8 @@ export function TournamentClock({
   onPrevious,
   soundEnabled,
   onSoundToggle,
-  onReset,
+  onArchive,
+  onTime,
   onEndRound,
   onCancel,
 }: {
@@ -57,7 +58,8 @@ export function TournamentClock({
   onPrevious: () => void;
   soundEnabled: boolean;
   onSoundToggle: () => void;
-  onReset: () => void;
+  onArchive: () => void;
+  onTime: () => void;
   onEndRound: () => void;
   onCancel?: () => void;
 }) {
@@ -82,7 +84,7 @@ export function TournamentClock({
           </button>
           <span>♠ POKER TOURNAMENT</span>
         </div>
-        <button onClick={onReset}>Zurücksetzen</button>
+        <button onClick={onArchive}>Unterbrechen</button>
       </header>
 
       {needsSwitch(tournament) && (
@@ -93,7 +95,7 @@ export function TournamentClock({
       <section className="clock-main">
         <p className="eyebrow" aria-live="polite">
           {!tournament.remainingSeconds
-            ? 'ZEIT ABGELAUFEN'
+            ? 'VERLÄNGERUNG'
             : isBreak
               ? 'PAUSE'
               : `LEVEL ${levelNumber(tournament.levels, tournament.currentLevel)}`}
@@ -108,7 +110,14 @@ export function TournamentClock({
           )}
         </div>
         {!isBreak && <p className="blind-chips">{blindPieces(level, inPlay)}</p>}
-        <div className="countdown">{time(tournament.remainingSeconds)}</div>
+        <div className="countdown">
+          {tournament.remainingSeconds
+            ? time(tournament.remainingSeconds)
+            : '+' + time(Math.floor((tournament.overtimeMs ?? 0) / 1000))}
+        </div>
+        <button className="adjust-time" onClick={onTime}>
+          Zeit ändern
+        </button>
         <p className="elapsed">Vergangen · {time(tournament.elapsedSeconds)}</p>
         <LiveTable onExchange={onExchange} onSkip={onSkip} t={tournament} onOut={onOut} active={active} />
         <div className="next">
@@ -116,7 +125,7 @@ export function TournamentClock({
           {next ? (
             <b>{next.isBreak ? 'BREAK' : `${next.smallBlind} / ${next.bigBlind}`}</b>
           ) : (
-            <b>LETZTES LEVEL</b>
+            <b>{tournament.remainingSeconds ? 'LETZTES LEVEL' : 'Blinds bleiben gleich'}</b>
           )}
         </div>
       </section>
@@ -132,8 +141,8 @@ export function TournamentClock({
         <button onClick={onPrevious} disabled={tournament.currentLevel === 0}>
           ‹ Vorheriges
         </button>
-        <button className="primary pause" disabled={!tournament.remainingSeconds} onClick={onToggle}>
-          {!tournament.remainingSeconds ? 'Ende' : tournament.running ? 'Pause' : 'Weiter'}
+        <button className="primary pause" onClick={onToggle}>
+          {tournament.running ? 'Pause' : 'Weiter'}
         </button>
         <button onClick={onNext} disabled={!next}>
           Nächstes ›

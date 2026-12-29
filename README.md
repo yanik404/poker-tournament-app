@@ -6,7 +6,7 @@ Eine schlanke, installierbare PWA für private Texas-Hold’em-Turniere. Sie ber
 
 - Chip-Berechnung für den vorhandenen Bestand: 100× 25/50/100, 50× 500/1000. Die 5er bleiben bei neuen Turnieren im Koffer. Alle Spieler bekommen gleich viele Chips jeder Farbe. Die Startblinds lassen sich mit diesen Chips legen.
 - Blind-Struktur passend zu Startstack, Turnierdauer, Leveldauer und optionaler Pause nach 60 Minuten.
-- Grossformatige Uhr mit Start, Pause, Weiter, Level vor/zurück und Reset.
+- Grossformatige Uhr mit Start, Pause, Weiter, Level vor/zurück und einstellbarer Restzeit. „Unterbrechen“ sichert die pausierte Runde mit allen Spielern.
 - Signalton und Vibration beim automatischen Levelwechsel (falls das Gerät dies unterstützt).
 - Persistente Wiederaufnahme: Einstellungen, Struktur, Level, Restzeit und Pausenstatus werden in `localStorage` gespeichert. Die Uhr verwendet einen absoluten Endzeitpunkt, damit ein Reload oder geschlossener Browser korrekt berücksichtigt wird.
 - Turnierkasse mit Spielernamen, frei wählbarem Buy-in und einstellbaren Anteilen (standardmässig 50/30/20, zu zweit 100/0).
@@ -69,7 +69,8 @@ Beim Speichern verteilt die App die Einsätze auf ganze Rappen. Bei gleichen Bru
 - Eine laufende Folgerunde lässt sich mit „Runde abbrechen & abrechnen“ auf der Uhr oder bei der Ergebniseingabe verwerfen. Nur gespeicherte Runden zählen. Bereits kassierte Einsätze der abgebrochenen Runde bitte zurückgeben.
 - Die Anzeige zählt ganze Sekunden. Beim Pausieren und Fortsetzen bleibt die Restzeit auf Millisekunden genau erhalten.
 
-- Am Ende der Spielzeit wiederholt „Letztes Level wiederholen“ die letzte Stufe mit denselben Blinds und derselben Länge.
+- Nach der geplanten Zeit läuft die Uhr mit den letzten Blinds weiter und zeigt die Verlängerung an. Die Runde endet erst mit der manuellen Abrechnung. „Zeit ändern“ pausiert während der Eingabe und passt nur das aktuelle Level an.
+- „Nächste Runde“ behält Spieler, bisherige Ergebnisse und Salden. Die Dauer lässt sich zwischen 1 und 8 Stunden in halbstündigen Schritten wählen. Die App berechnet den Startstack und den Blindplan neu. Aktive Teams werden neu ausgelost. Auch aus der Abrechnung ist eine weitere Runde möglich.
 - Namen und noch offene Ergebnisse bleiben beim Neuladen im Browserprofil gespeichert. Auch nach dem Erstellen eines neuen Plans bleiben frühere Turniere über die Startseite und den neuen Plan erreichbar. Nach mehreren Neustarts stehen ältere Sicherungen unter „Weitere Spielstände“. Das Archiv liegt im lokalen Browserspeicher. Ein gelöschter Browserspeicher lässt sich damit nicht wiederherstellen.
 - Wenn der Browser Web Locks unterstützt, bedient nur ein Fenster die Uhr. Andere Fenster zeigen den Stand an. „Hier übernehmen“ wechselt die Steuerung. Ohne Web Locks prüft die App vor dem Speichern, ob sich der Stand inzwischen verändert hat.
 - Bei der Übernahme älterer Spielstände fragt die App nach, bevor sie alte Beträge zusätzlich berücksichtigt. Laufende Uhren behalten ihren bisherigen Plan. Frühere Runden ohne gespeicherte Einzelergebnisse lassen sich nicht nachträglich bearbeiten.
@@ -80,4 +81,4 @@ Beim Laden berechnet die App die Salden auf ganze Rappen aus den gespeicherten R
 
 ## Prüfung
 
-Die Tests decken alle 1’728 Kombinationen aus 2–25 Spielern, 1–8 Stunden, 10/15/20 Minuten Leveldauer und 0/5/10 Minuten Pause ab. Weitere Tests prüfen die Uhr, Preise, Teams und Zahlungsvorschläge. Für einen Offline-Test zuerst den Produktionsbuild über die Vorschau öffnen und den Service Worker aktivieren lassen. Bei neuen Releases den Cache-Namen in public/sw.js ändern.
+Die Tests decken alle 3’240 Kombinationen aus 2–25 Spielern, 1–8 Stunden in 30-Minuten-Schritten, 10/15/20 Minuten Leveldauer und 0/5/10 Minuten Pause ab. Weitere Tests prüfen die Uhr, Preise, Teams und Zahlungsvorschläge. Für einen Offline-Test zuerst den Produktionsbuild über die Vorschau öffnen und den Service Worker aktivieren lassen. Bei neuen Releases den Cache-Namen in public/sw.js ändern.

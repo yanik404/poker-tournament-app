@@ -1,5 +1,5 @@
 const prefix = 'poker-tournament-';
-const cacheName = prefix + 'v13-chip-plan';
+const cacheName = prefix + 'v14-rounds';
 const base = new URL(self.registration.scope).pathname;
 
 async function installApp() {

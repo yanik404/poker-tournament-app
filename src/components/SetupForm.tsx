@@ -1,4 +1,5 @@
 import { ledgerKey } from '../logic/finances';
+import { RoundSettings } from './RoundSettings';
 import { Stepper } from './Stepper';
 import type { Player, Settings, SetupDraft } from '../types/tournament';
 export function SetupForm({
@@ -15,14 +16,11 @@ export function SetupForm({
   const settings = draft?.settings ?? { players: 6, totalMinutes: 180, levelMinutes: 15, breakMinutes: 5 };
   const { players, breakMinutes } = settings;
   const hours = settings.totalMinutes / 60;
-  const level = settings.levelMinutes ?? 15;
+
   const names = Array.from({ length: players }, (_, i) => draft?.names[i] ?? 'Spieler ' + (i + 1));
   const change = (patch: Partial<Settings>) =>
     onChange({ settings: { ...settings, ...patch }, names: draft?.names ?? names });
   const setPlayers = (players: number) => change({ players });
-  const setHours = (hours: number) => change({ totalMinutes: hours * 60 });
-  const setLevel = (levelMinutes: number) => change({ levelMinutes });
-  const setBreakMinutes = (breakMinutes: number) => change({ breakMinutes });
   const rename = (index: number, value: string) => {
     const copy = [...(draft?.names ?? names)];
     copy[index] = value;
@@ -40,25 +38,7 @@ export function SetupForm({
       {backups}
       <section className="panel">
         <Stepper label="Spieler" value={players} onChange={setPlayers} min={2} max={25} />
-        <Stepper label="Spieldauer" value={hours} onChange={setHours} min={1} max={8} suffix=" Std." />
-        <label className="select-label">
-          Blind-Level
-          <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-            <option value={10}>10 Minuten</option>
-            <option value={15}>15 Minuten</option>
-            <option value={20}>20 Minuten</option>
-          </select>
-        </label>
-        {hours > 1 && (
-          <label className="select-label">
-            Pause nach 60 Min.
-            <select value={breakMinutes} onChange={(e) => setBreakMinutes(Number(e.target.value))}>
-              <option value={0}>Keine Pause</option>
-              <option value={5}>5 Minuten</option>
-              <option value={10}>10 Minuten</option>
-            </select>
-          </label>
-        )}
+        <RoundSettings settings={settings} onChange={change} />
       </section>
       <section className="panel">
         <h2>Spielernamen</h2>
@@ -85,7 +65,7 @@ export function SetupForm({
             {
               players,
               totalMinutes: hours * 60,
-              levelMinutes: level,
+              levelMinutes: settings.levelMinutes ?? 15,
               breakMinutes: hours > 1 ? breakMinutes : 0,
             },
             names.map((name, index) => ({

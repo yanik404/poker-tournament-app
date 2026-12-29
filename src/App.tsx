@@ -1,3 +1,6 @@
+import { useBackGuard } from './hooks/useBackGuard';
+import { RoundDialog, type Prompt } from './components/RoundDialog';
+import { nextRound as prepareNext, replan } from './logic/nextRound';
 import { bookExchange, rewind } from './logic/exchange';
 import { Ranking } from './components/Ranking';
 import { drawTable, toggleOut } from './logic/table';
@@ -15,7 +18,14 @@ import { useSession } from './hooks/useSession';
 import { LegacyBalances } from './components/LegacyBalances';
 import { useTournamentTimer } from './hooks/useTournamentTimer';
 import type { Player, Settings, Tournament } from './types/tournament';
-import { advanceClock, changeLevel, pauseClock, startClock, extendClock } from './logic/timer';
+import {
+  advanceClock,
+  changeLevel,
+  pauseClock,
+  startClock,
+  extendClock,
+  setRemaining,
+} from './logic/timer';
 import { acceptBalances, editingView, book } from './logic/ledger';
 
 const SOUND_KEY = 'poker-timer-sound-v1';
@@ -62,6 +72,13 @@ const playBell = async () => {
 export default function App() {
   const { session, active, ready, error, commit, takeover } = useSession();
   const tournament = session.tournament;
+  const [prompt, ask] = useState<Prompt | null>(null);
+  const [resume, setResume] = useState(false);
+  const warnBack = useCallback(() => ask('back'), []);
+  useBackGuard(!!(active && tournament && tournament.page !== 'setup'), !!prompt, warnBack);
+  useEffect(() => {
+    if (!active) ask(null);
+  }, [active]);
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
       return localStorage.getItem(SOUND_KEY) !== 'off';
@@ -100,7 +117,12 @@ export default function App() {
     navigator.vibrate?.([450, 180, 450, 180, 450]);
     if (soundEnabled) void playBell();
   }, [gesture, soundEnabled]);
-  useTournamentTimer(active ? tournament?.endsAt : undefined, tick, alarm);
+  useTournamentTimer(
+    active ? tournament?.endsAt : undefined,
+    tick,
+    alarm,
+    tournament?.overtimeMs !== undefined,
+  );
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tournament?.page, tournament?.editing, !!tournament?.pendingBalances]);
@@ -128,7 +150,26 @@ export default function App() {
       };
     });
   }
-  const reset = () => commit((s) => archiveCurrent(s, Date.now()));
+  function closePrompt(seconds?: number) {
+    if (prompt === 'time')
+      update((t) => {
+        if (t.page !== 'clock') return t;
+        const now = Date.now();
+        const next = seconds === undefined ? t : setRemaining(t, seconds, now);
+        return resume ? startClock(next, now) : next;
+      });
+    ask(null);
+  }
+  function confirmPrompt() {
+    if (prompt === 'finish' || prompt === 'cancel') update((t) => finishWithoutBooking(t, Date.now()));
+    else if (
+      prompt === 'archive' ||
+      prompt === 'new' ||
+      (prompt === 'back' && tournament?.page === 'clock')
+    )
+      commit((s) => archiveCurrent(s, Date.now()));
+    ask(null);
+  }
   const restore = (index: number) => {
     if (tournament && !window.confirm('Den neuen Plan verwerfen und den Spielstand laden?')) return;
     commit((s) => restoreBackup(s, index));
@@ -136,33 +177,14 @@ export default function App() {
   const backupMenu = <Backups items={backups(session)} onRestore={restore} />;
   const cancel =
     tournament && hasResults(tournament) && !tournament.result && tournament.editing === undefined
-      ? () => {
-          if (
-            window.confirm(
-              'Diese Runde ohne Buchung abbrechen? Nur die bisherigen Ergebnisse werden abgerechnet.' +
-                (tournament.cash ? ' Bereits kassierte Einsätze dieser Runde bitte zurückgeben.' : '') +
-                '',
-            )
-          )
-            update((t) => finishWithoutBooking(t, Date.now()));
-        }
+      ? () => ask('cancel')
       : undefined;
   const toggle = () => {
     const now = Date.now();
     if (soundEnabled && !tournament?.running) void unlockAudio();
     update((t) => (t.running ? pauseClock(t, now) : startClock({ ...t, page: 'clock' }, now)));
   };
-  const nextRound = () =>
-    update((t) => ({
-      ...t,
-      ...schedule(t.settings),
-      eliminated: undefined,
-      skippedExchanges: undefined,
-      exchanges: undefined,
-      page: 'plan',
-      result: undefined,
-      draft: undefined,
-    }));
+  const nextRound = () => update(prepareNext);
   const edit = (editing: number) =>
     update((t) => ({
       ...t,
@@ -176,7 +198,12 @@ export default function App() {
     if (!tournament || tournament.page === 'setup')
       return (
         <SetupForm
-          draft={session.setup}
+          draft={
+            session.setup ??
+            (session.previous
+              ? { names: session.previous.players.map((p) => p.name), settings: session.previous.settings }
+              : undefined)
+          }
           onChange={(setup) => commit((s) => ({ ...s, setup }))}
           onCreate={create}
           backups={
@@ -197,6 +224,16 @@ export default function App() {
     if (tournament.page === 'plan')
       return (
         <TournamentPlan
+          onSettings={(settings) =>
+            commit((s) => {
+              if (!s.tournament || s.tournament.page !== 'plan') return s;
+              return {
+                ...s,
+                tournament: replan(s.tournament, settings),
+                setup: { settings, names: s.tournament.players.map((p) => p.name) },
+              };
+            })
+          }
           onDraw={() => update(drawTable)}
           backups={!hasResults(tournament) ? backupMenu : null}
           tournament={tournament}
@@ -205,9 +242,7 @@ export default function App() {
             update((t) => ({ ...t, finance, teams, inputs: inputs ?? t.inputs }))
           }
           onStart={toggle}
-          onBack={() =>
-            update((t) => (hasResults(t) ? finishWithoutBooking(t, Date.now()) : { ...t, page: 'setup' }))
-          }
+          onBack={() => (hasResults(tournament) ? ask('finish') : update((t) => ({ ...t, page: 'setup' })))}
         />
       );
     if (tournament.page === 'results' || tournament.editing !== undefined)
@@ -237,7 +272,8 @@ export default function App() {
           onPaid={(paid) => update((t) => ({ ...t, paid }))}
           tournament={tournament}
           onEdit={edit}
-          onNewTournament={reset}
+          onNextRound={nextRound}
+          onNewTournament={() => ask('new')}
         />
       );
     return (
@@ -292,9 +328,11 @@ export default function App() {
             /* Sound still works for this tab. */
           }
         }}
-        onReset={() => {
-          if (window.confirm('Turnier zurücksetzen? Du kannst es auf der Startseite wiederherstellen.'))
-            reset();
+        onArchive={() => ask('archive')}
+        onTime={() => {
+          setResume(tournament.running);
+          update((t) => pauseClock(t, Date.now()));
+          ask('time');
         }}
         onEndRound={() => update((t) => ({ ...pauseClock(t, Date.now()), page: 'results' }))}
       />
@@ -318,6 +356,15 @@ export default function App() {
         tournament?.running && <p className="notice">Einmal tippen, um Levelsignale zu aktivieren.</p>
       )}
       <div inert={!active}>{screen()}</div>
+      {active && prompt && tournament && (
+        <RoundDialog
+          kind={prompt}
+          t={tournament}
+          onStay={() => closePrompt()}
+          onTime={closePrompt}
+          onConfirm={confirmPrompt}
+        />
+      )}
     </>
   );
 }

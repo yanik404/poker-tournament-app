@@ -6,6 +6,7 @@ import type { Tournament, Payment } from '../types/tournament';
 export function FinalSettlement({
   tournament: t,
   onNewTournament,
+  onNextRound,
   onPaid,
   ranking,
   onEdit,
@@ -13,6 +14,7 @@ export function FinalSettlement({
   tournament: Tournament;
   onPaid: (items: Payment[]) => void;
   ranking: React.ReactNode;
+  onNextRound: () => void;
   onNewTournament: () => void;
 
   onEdit: (index: number) => void;
@@ -73,7 +75,10 @@ export function FinalSettlement({
       }}
       onClickCapture={preventRepeat}
     >
-      <h1>Turnier abgeschlossen</h1>
+      <h1>Turnierabrechnung</h1>
+      <button className="table-action" onClick={onNextRound}>
+        Nächste Runde mit denselben Spielern
+      </button>
       {!balanced ? (
         <p className="validation">Einsätze und Gewinne stimmen nicht überein. Bitte die Runden prüfen.</p>
       ) : (

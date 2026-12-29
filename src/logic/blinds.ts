@@ -116,6 +116,7 @@ export function schedule(settings: Settings) {
     remainingSeconds: levels[0].durationSeconds,
     remainingMs: undefined,
     elapsedMs: undefined,
+    overtimeMs: undefined,
     elapsedSeconds: 0,
     running: false,
     endsAt: undefined,

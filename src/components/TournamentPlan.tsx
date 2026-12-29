@@ -1,6 +1,7 @@
 import { exchangePlan } from '../logic/exchange';
 import { ChipGuide, TableDraw } from './Table';
-import { shuffled } from '../logic/table';
+import { RoundSettings } from './RoundSettings';
+import { drawTeams } from '../logic/nextRound';
 import { hasResults } from '../logic/sessions';
 import {
   blindPieces,
@@ -28,12 +29,14 @@ export function TournamentPlan({
   onChange,
   onStart,
   onDraw,
+  onSettings,
   onMode,
   onBack,
   backups,
 }: {
   tournament: Tournament;
   onChange: (finance: FinanceSettings, teams: Team[], inputs?: Record<string, string>) => void;
+  onSettings: (settings: Tournament['settings']) => void;
   onDraw: () => void;
   onStart: () => void;
   onMode: (cash: boolean) => void;
@@ -82,9 +85,42 @@ export function TournamentPlan({
   return (
     <main className="screen plan">
       <button className="back" onClick={onBack}>
-        {continuing ? 'Turnier abschliessen' : '‹ Zurück'}
+        {continuing ? 'Zur Abrechnung' : '‹ Spieler bearbeiten'}
       </button>
-      <h1>Dein Turnier</h1>
+      <h1>
+        {continuing ? 'Runde ' + ((tournament.rounds?.length ?? 0) + 1) + ' vorbereiten' : 'Dein Turnier'}
+      </h1>
+      <section className="panel round-options">
+        <h2>Rundenzeit</h2>
+        <RoundSettings settings={settings} onChange={onSettings} />
+        <p className="hint">
+          Die Dauer bestimmt Startstack und Blinds. Nach Ablauf läuft die Uhr mit den letzten Blinds weiter.
+        </p>
+        {continuing && (
+          <>
+            <h3>{players.length} Spieler · Bisherige Ergebnisse gespeichert</h3>
+            <p className="hint">{players.map((p) => p.name).join(' · ')}</p>
+            {teams.length > 0 && (
+              <>
+                <h3>Teams für diese Runde</h3>
+                <div className="team-list">
+                  {teams.map((team) => (
+                    <div key={team.id}>
+                      <b>{team.name}</b>
+                      <span>
+                        {team.memberIds.map((id) => players.find((p) => p.id === id)?.name).join(' · ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <button className="table-action" onClick={() => onChange(finance, drawTeams(tournament))}>
+                  Teams neu auslosen
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </section>
       {backups}
       <TableDraw t={tournament} onDraw={onDraw} />
       <section className="panel">
@@ -175,10 +211,7 @@ export function TournamentPlan({
               Alle zahlen Buy-in und Teambeitrag. Bei ungerader Spielerzahl gibt es neben den Zweierteams
               ein Dreierteam.
             </p>
-            <button
-              className="table-action"
-              onClick={() => onChange(finance, createBalancedTeams(shuffled(players)))}
-            >
+            <button className="table-action" onClick={() => onChange(finance, drawTeams(tournament))}>
               Teams auslosen
             </button>
             <TeamAssignments
@@ -324,7 +357,7 @@ export function TournamentPlan({
         <p className="validation">Bitte 0 bis 999’999 CHF mit höchstens zwei Nachkommastellen eingeben.</p>
       )}
       <button className="primary" disabled={!prizesValid || !validMoney} onClick={onStart}>
-        Turnier starten
+        {continuing ? 'Runde starten' : 'Turnier starten'}
       </button>
     </main>
   );

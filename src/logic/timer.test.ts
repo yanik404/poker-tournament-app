@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildBlindStructure } from './blinds';
-import { advanceClock, changeLevel, pauseClock, startClock } from './timer';
+import { advanceClock, changeLevel, pauseClock, startClock, setRemaining } from './timer';
 import { DEFAULT_FINANCE } from './finances';
 import type { Tournament } from '../types/tournament';
 
@@ -49,15 +49,46 @@ describe('tournament timer', () => {
       currentLevel: 1,
     });
   });
-  it('stops once and cannot restart an expired last level', () => {
+  it('keeps the final blinds and counts overtime through reloads and pauses', () => {
     const final = advanceClock(clock, 12000000);
     expect(final).toMatchObject({
       currentLevel: 12,
-      elapsedSeconds: 10800,
+      elapsedSeconds: 12000,
       remainingSeconds: 0,
-      running: false,
-      endsAt: undefined,
+      running: true,
+      endsAt: 10800000,
+      overtimeMs: 1200000,
     });
     expect(startClock(final, 12001000)).toBe(final);
+    const paused = pauseClock(JSON.parse(JSON.stringify(final)), 12000750);
+    expect(paused).toMatchObject({ running: false, overtimeMs: 1200750, elapsedMs: 12000750 });
+    const again = startClock(paused, 13000000);
+    expect(advanceClock(again, 13000250)).toMatchObject({ overtimeMs: 1201000, elapsedSeconds: 12001 });
+    expect(changeLevel(again, -1, 13000250)).toMatchObject({
+      currentLevel: 11,
+      overtimeMs: undefined,
+      remainingSeconds: 900,
+    });
+  });
+  it('changes the countdown without altering the stack or elapsed time', () => {
+    const live: Tournament = { ...clock, page: 'clock' };
+    const changed = setRemaining(live, 123, 25750);
+    expect(changed).toMatchObject({ endsAt: 148750, elapsedMs: 25750, remainingSeconds: 123 });
+    expect(advanceClock(changed, 148750).currentLevel).toBe(1);
+    expect(setRemaining(live, 0, 100)).toBe(live);
+    const paused = pauseClock(changed, 26000);
+    expect(setRemaining(paused, 300, 100000)).toMatchObject({
+      running: false,
+      remainingMs: 300000,
+      elapsedMs: 26000,
+    });
+    const extra = advanceClock(live, 10822000);
+    expect(setRemaining(extra, 120, 10823000)).toMatchObject({
+      currentLevel: 12,
+      elapsedSeconds: 10823,
+      remainingSeconds: 120,
+      overtimeMs: undefined,
+      running: true,
+    });
   });
 });
